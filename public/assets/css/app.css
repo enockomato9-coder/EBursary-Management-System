@@ -1,0 +1,264 @@
+:root {
+    color-scheme: light;
+    --navy: #10233f;
+    --navy-light: #18395f;
+    --gold: #c99a3b;
+    --ink: #1d2b3c;
+    --muted: #647286;
+    --paper: #ffffff;
+    --surface: #f4f6f9;
+    --line: #e2e7ee;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    min-width: 320px;
+    min-height: 100vh;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    color: var(--ink);
+    background: var(--paper);
+    font-family: "Segoe UI", Arial, sans-serif;
+    line-height: 1.6;
+}
+
+a {
+    color: inherit;
+}
+
+.container {
+    width: min(1120px, calc(100% - 48px));
+    margin-inline: auto;
+}
+
+.site-header {
+    background: var(--navy);
+    color: var(--paper);
+}
+
+.header-content,
+.brand,
+.footer-content {
+    display: flex;
+    align-items: center;
+}
+
+.header-content {
+    min-height: 78px;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.brand {
+    gap: 12px;
+    text-decoration: none;
+}
+
+.brand-mark {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--gold);
+    border-radius: 10px;
+    color: var(--gold);
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+.brand-name {
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.brand-name span {
+    font-weight: 400;
+}
+
+.project-label {
+    color: #d7dfeb;
+    font-size: 0.875rem;
+}
+
+.hero {
+    color: var(--paper);
+    background: linear-gradient(115deg, var(--navy) 0%, var(--navy-light) 100%);
+}
+
+.hero-content {
+    padding-block: clamp(64px, 10vw, 112px);
+}
+
+.eyebrow {
+    margin: 0 0 14px;
+    color: var(--gold);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.hero h1 {
+    max-width: 760px;
+    margin: 0;
+    font-size: clamp(2.2rem, 5vw, 3.75rem);
+    line-height: 1.12;
+    letter-spacing: -0.035em;
+}
+
+.hero-description {
+    max-width: 650px;
+    margin: 22px 0 0;
+    color: #e0e7f0;
+    font-size: 1.1rem;
+}
+
+.notice {
+    max-width: 650px;
+    margin-top: 30px;
+    padding: 14px 17px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    border: 1px solid rgb(255 255 255 / 17%);
+    border-radius: 8px;
+    background: rgb(255 255 255 / 7%);
+}
+
+.notice p {
+    margin: 0;
+    color: #f2f4f8;
+    font-size: 0.9rem;
+}
+
+.notice-indicator {
+    width: 8px;
+    height: 8px;
+    margin-top: 7px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: var(--gold);
+}
+
+.introduction {
+    padding-block: 74px 88px;
+}
+
+.section-heading {
+    max-width: 700px;
+}
+
+.section-heading h2 {
+    margin: 0;
+    color: var(--navy);
+    font-size: clamp(1.7rem, 3vw, 2.3rem);
+    line-height: 1.25;
+}
+
+.section-heading > p:last-child {
+    margin: 16px 0 0;
+    color: var(--muted);
+}
+
+.programme-grid {
+    margin-top: 34px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.programme-card {
+    padding: 25px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--paper);
+    box-shadow: 0 8px 24px rgb(16 35 63 / 4%);
+}
+
+.card-index {
+    color: var(--gold);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+}
+
+.programme-card h3 {
+    margin: 12px 0 8px;
+    color: var(--navy);
+    font-size: 1.15rem;
+}
+
+.programme-card p,
+.error-page > p:not(.eyebrow) {
+    margin: 0;
+    color: var(--muted);
+}
+
+.site-footer {
+    margin-top: auto;
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+}
+
+.footer-content {
+    min-height: 72px;
+    justify-content: space-between;
+    gap: 18px;
+    color: var(--muted);
+    font-size: 0.82rem;
+}
+
+.error-page {
+    min-height: 55vh;
+    padding-block: 80px;
+}
+
+.error-page h1 {
+    margin: 0 0 12px;
+    color: var(--navy);
+}
+
+.text-link {
+    display: inline-block;
+    margin-top: 22px;
+    color: var(--navy-light);
+    font-weight: 700;
+    text-underline-offset: 4px;
+}
+
+@media (max-width: 640px) {
+    .container {
+        width: min(100% - 32px, 1120px);
+    }
+
+    .header-content {
+        min-height: 70px;
+    }
+
+    .brand-name span {
+        display: block;
+        font-size: 0.75rem;
+    }
+
+    .project-label {
+        max-width: 95px;
+        text-align: right;
+        font-size: 0.75rem;
+    }
+
+    .programme-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .footer-content {
+        padding-block: 16px;
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 4px;
+    }
+}
