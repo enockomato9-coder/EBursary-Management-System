@@ -100,7 +100,7 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         menuButton.addEventListener('click', () => {
-            setMobileOpen(true);
+            setMobileOpen(!document.body.classList.contains('sidebar-mobile-open'));
         });
 
         sidebarToggle.addEventListener('click', () => {

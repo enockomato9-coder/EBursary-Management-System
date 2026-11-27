@@ -76,8 +76,8 @@ $sidebarItems = [
 
             <p>
                 Review recommendations and decisions, maintain reviewer
-                assignments, and record administrative allocations. Programme
-                and application-period editing is not available in this build.
+                assignments, configure programmes and application periods,
+                and record administrative allocations.
             </p>
 
         </section>
@@ -89,6 +89,25 @@ $sidebarItems = [
             </div>
 
             <div class="dashboard-grid">
+
+                <article class="dashboard-card">
+
+                    <div class="card-icon">▦</div>
+
+                    <h3>Bursary Programmes</h3>
+
+                    <p>
+                        Create programmes, application periods, eligibility
+                        rules and required supporting documents.
+                    </p>
+
+                    <div style="margin-top: 20px;">
+                        <a href="/admin/programmes" class="btn btn-primary">
+                            Manage Programmes →
+                        </a>
+                    </div>
+
+                </article>
 
                 <article class="dashboard-card">
 

@@ -1500,4 +1500,35 @@ button:disabled {
     .dashboard-account-name {
         display: none;
     }
+
+    .dashboard-topbar {
+        padding-right: 52px;
+    }
+
+    .dashboard-topbar .topbar-actions {
+        width: 100%;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .dashboard-main {
+        overflow-x: hidden;
+    }
+
+    .dashboard-card,
+    .applications-panel {
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .dashboard-grid,
+    .application-stat-grid,
+    .application-guidance {
+        min-width: 0;
+    }
+
+    .applications-table-wrapper {
+        margin-inline: -4px;
+        max-width: calc(100% + 8px);
+    }
 }
