@@ -47,7 +47,7 @@ $escape = static fn ($value): string => htmlspecialchars(
             <?php else: ?>
                 <div class="applications-table-wrapper">
                     <table class="applications-table">
-                        <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th><th>IP address</th></tr></thead>
+                        <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th><th>Details</th><th>IP address</th></tr></thead>
                         <tbody>
                         <?php foreach ($events as $event): ?>
                             <tr>
@@ -55,6 +55,7 @@ $escape = static fn ($value): string => htmlspecialchars(
                                 <td><?= $escape($event['actor_name'] ?: 'Deleted account') ?></td>
                                 <td><?= $escape($event['action']) ?></td>
                                 <td><?= $escape($event['entity_type'] ?: '—') ?><?= $event['entity_id'] ? ' #' . (int) $event['entity_id'] : '' ?></td>
+                                <td><?= $escape($event['details'] ?: '—') ?></td>
                                 <td><?= $escape($event['ip_address'] ?: '—') ?></td>
                             </tr>
                         <?php endforeach; ?>

@@ -38,6 +38,48 @@ $escape = static fn ($value): string => htmlspecialchars(
             </div>
         </header>
         <?php if (isset($_GET['updated'])): ?><p class="status success" role="status">Account updated.</p><?php endif; ?>
+        <?php if (isset($_GET['created'])): ?><p class="status success" role="status">Account created.</p><?php endif; ?>
+        <?php if (!empty($temporaryPassword) && !empty($temporaryAccount)): ?>
+            <section class="applications-panel" style="margin-bottom:20px">
+                <h2>One-time temporary password</h2>
+                <p>Share this password securely with <strong><?= $escape($temporaryAccount) ?></strong>. The recipient will be required to change it at first login. It is shown once.</p>
+                <code style="display:block;padding:12px;background:#f7f5fa;border-radius:8px;overflow-wrap:anywhere"><?= $escape($temporaryPassword) ?></code>
+            </section>
+        <?php endif; ?>
+        <section class="applications-panel" style="margin-bottom:20px">
+            <form method="GET" action="/system/users" class="inline-form">
+                <label for="user-search">Search</label>
+                <input id="user-search" type="search" name="q" value="<?= $escape($_GET['q'] ?? '') ?>" maxlength="120" placeholder="Name, email, or username">
+                <label for="role-filter">Role</label>
+                <select id="role-filter" name="role">
+                    <option value="">All roles</option>
+                    <?php foreach (['student', 'reviewer', 'administrator', 'system_admin'] as $role): ?>
+                        <option value="<?= $escape($role) ?>"<?= ($_GET['role'] ?? '') === $role ? ' selected' : '' ?>><?= $escape(ucwords(str_replace('_', ' ', $role))) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <label for="status-filter">Status</label>
+                <select id="status-filter" name="status">
+                    <option value="">All statuses</option>
+                    <option value="active"<?= ($_GET['status'] ?? '') === 'active' ? ' selected' : '' ?>>Active</option>
+                    <option value="inactive"<?= ($_GET['status'] ?? '') === 'inactive' ? ' selected' : '' ?>>Inactive</option>
+                </select>
+                <button class="btn btn-primary" type="submit">Apply</button>
+            </form>
+        </section>
+        <?php if (isset($_GET['create'])): ?>
+            <section class="applications-panel" style="margin-bottom:20px">
+                <h2>Create Reviewer or Administrator Account</h2>
+                <form action="/system/users/create" method="POST" class="profile-form">
+                    <input type="hidden" name="csrf_token" value="<?= $escape($csrfToken) ?>">
+                    <div class="form-group"><label for="create-full-name">Full name</label><input id="create-full-name" name="full_name" maxlength="150" required></div>
+                    <div class="form-group"><label for="create-email">Email</label><input id="create-email" type="email" name="email" maxlength="190" required></div>
+                    <div class="form-group"><label for="create-username">Username</label><input id="create-username" name="username" minlength="3" maxlength="80" pattern="[a-z0-9][a-z0-9._-]{2,79}" required></div>
+                    <div class="form-group"><label for="create-role">Role</label><select id="create-role" name="role" required><option value="reviewer">Reviewer</option><option value="administrator">Administrator</option></select></div>
+                    <div class="form-group"><label for="create-status">Status</label><select id="create-status" name="is_active"><option value="1">Active</option><option value="0">Inactive</option></select></div>
+                    <button class="btn btn-primary" type="submit">Create account</button>
+                </form>
+            </section>
+        <?php endif; ?>
         <section class="applications-panel">
             <div class="applications-table-wrapper">
                 <table class="applications-table">
@@ -45,7 +87,7 @@ $escape = static fn ($value): string => htmlspecialchars(
                     <tbody>
                     <?php foreach ($users as $account): ?>
                         <tr>
-                            <td><?= $escape($account['full_name']) ?></td>
+                            <td><a href="/system/users/view?id=<?= (int) $account['id'] ?>"><?= $escape($account['full_name']) ?></a></td>
                             <td><?= $escape($account['email']) ?></td>
                             <td><?= $escape(date('d M Y', strtotime($account['created_at']))) ?></td>
                             <td>

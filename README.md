@@ -29,6 +29,19 @@ Application documents are stored under `storage/private/uploads/`, outside the p
 
 The database migration runner and fictional sample data are separate operations. Seeded demo accounts are inactive and have no usable passwords.
 
+## Codespaces verification
+
+EPay can be developed and tested in GitHub Codespaces with the same native PHP stack:
+
+1. Install the PHP MySQL extension and MariaDB only in the disposable Codespace environment.
+2. Copy `.env.example` to `.env` and set a dedicated test database, user, and password. Never point this test environment at production or personal data.
+3. Create and use a test database with `utf8mb4` so migrations can be validated safely.
+4. Run `php -d extension=/usr/lib/php/20230831/pdo_mysql.so database/migrate.php --dry-run`.
+5. Run migrations only against the reviewed disposable database.
+6. Start the application with `php -d extension=/usr/lib/php/20230831/pdo_mysql.so -S 0.0.0.0:8000 -t public`.
+
+The first PHP 8.3/MariaDB 10.11 Codespaces verification applied migrations 01 through 08 successfully and loaded only fictional seed data. Database-backed student/reviewer/administrator workflow testing and browser automation should continue through the same disposable environment.
+
 ## Getting a local demonstration ready
 
 1. Register a student account, sign in, and set its county and (for NG-CDF programmes) constituency under **My Profile**.

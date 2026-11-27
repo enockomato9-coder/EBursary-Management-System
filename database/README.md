@@ -54,3 +54,19 @@ The seed creates programmes, periods, workflow stages, reviewer assignments, doc
 - `password_hash` is for password hashes only. Seed users are disabled with invalid placeholder hashes.
 - Keep uploaded-file paths relative to private storage. Validate file contents and size in PHP; database metadata alone does not make uploads safe.
 - Do not put credentials, full uploaded document contents, or unnecessary personal data in `system_settings` or `audit_logs`. Restrict access to those tables and define retention rules before production use.
+
+## Migration 07 compatibility
+
+Migration `07_scope_reviewer_assignments.sql` was verified against MariaDB 10.11.14 in a fresh Codespaces test database.
+
+MariaDB rejected the original location-chain and programme-scope `CHECK` expressions. Migration 07 now:
+
+- Adds explicit composite indexes for student location foreign keys.
+- Adds composite foreign keys for county/constituency/ward location chains.
+- Adds an application-period closing-date `CHECK`.
+- Creates stage-level reviewer assignments.
+- Replaces the review-stage foreign key with the assignment composite key.
+
+Location scope is also enforced by application-layer validation and role/assignment checks. The migration does not depend on unsupported `OR`/`IS NULL` `CHECK` expressions.
+
+For a database where migration 07 is recorded `failed`, inspect the existing schema before recovery. Do not delete the migration tracking row or rerun partial DDL blindly. Back up the database and use a database-specific repair plan.

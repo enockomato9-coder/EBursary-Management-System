@@ -1,24 +1,24 @@
 
 :root {
-    /* EPay green identity */
-    --epay-navy: #123D2D;
-    --epay-navy-light: #1B5A40;
+    /* EPay purple, white, and gold identity */
+    --epay-navy: #3A1D5D;
+    --epay-navy-light: #512B7A;
 
     /* Primary action colours */
-    --epay-teal: #237A4E;
-    --epay-teal-light: #E8F4EB;
+    --epay-teal: #6C3FB4;
+    --epay-teal-light: #F1EBFA;
 
     /* Accent colours */
     --epay-gold: #F2B84B;
-    --epay-background: #F4F8F5;
+    --epay-background: #F7F5FA;
     --epay-surface: #FFFFFF;
 
     /* Typography */
-    --epay-text: #24352A;
-    --epay-muted: #68796D;
+    --epay-text: #2A2133;
+    --epay-muted: #756B80;
 
     /* Borders and feedback */
-    --epay-border: #DFE9E1;
+    --epay-border: #E4DDED;
     --epay-success: #1B7448;
     --epay-danger: #D04459;
 
@@ -493,8 +493,8 @@ textarea {
 }
 
 .btn-primary:hover {
-    background: #125b73;
-    box-shadow: 0 6px 16px rgba(23,107,135,.2);
+    background: #512B7A;
+    box-shadow: 0 6px 16px rgba(108,63,180,.2);
 }
 
 .btn-gold {
@@ -913,7 +913,7 @@ button:disabled {
         padding: 7px 10px;
         border: 1px solid rgba(255, 255, 255, .12);
         border-radius: 8px;
-        background: #123D2D;
+        background: #3A1D5D;
         color: #fff;
         content: attr(data-tooltip);
         font-size: 12px;
@@ -1059,7 +1059,7 @@ button:disabled {
 
 .student-card:hover .card-icon {
     transform: scale(1.08);
-    background: #DDEFE2;
+    background: #E6DCF5;
 }
 
 .card-link {
@@ -1333,58 +1333,56 @@ button:disabled {
     }
 }
 
-/* =====================================
-   EPay Green & White Theme Refinements
-===================================== */
+/* EPay purple and gold theme refinements */
 
 .welcome-banner {
     background: linear-gradient(
         115deg,
-        #123D2D,
-        #237A4E,
-        #4A9A69
+        #3A1D5D,
+        #6C3FB4,
+        #512B7A
     );
-    box-shadow: 0 12px 30px rgba(18, 61, 45, 0.16);
+    box-shadow: 0 12px 30px rgba(58, 29, 93, 0.16);
 }
 
 .btn-primary:hover {
-    background: #1B6B43;
-    box-shadow: 0 6px 16px rgba(35, 122, 78, 0.22);
+    background: #512B7A;
+    box-shadow: 0 6px 16px rgba(108, 63, 180, 0.22);
 }
 
 .account-avatar {
-    background: #123D2D;
+    background: #3A1D5D;
     color: #F2B84B;
 }
 
 .account-trigger:hover,
 .account-trigger[aria-expanded="true"] {
-    border-color: #237A4E;
-    box-shadow: 0 6px 20px rgba(35, 122, 78, 0.13);
+    border-color: #6C3FB4;
+    box-shadow: 0 6px 20px rgba(108, 63, 180, 0.13);
 }
 
 .account-menu-item:hover {
-    background: #E8F4EB;
-    color: #237A4E;
+    background: #F1EBFA;
+    color: #6C3FB4;
 }
 
 .student-card:hover .card-icon {
-    background: #D6EBDD;
+    background: #E6DCF5;
 }
 
 .journey-item:hover .journey-icon,
 .feature-item:hover .feature-icon {
-    background: #237A4E;
+    background: #6C3FB4;
     color: #F2B84B;
 }
 
 .student-card:hover {
-    box-shadow: 0 18px 38px rgba(18, 61, 45, 0.12);
+    box-shadow: 0 18px 38px rgba(58, 29, 93, 0.12);
 }
 
 .application-icon {
-    background: #E8F4EB;
-    color: #237A4E;
+    background: #F1EBFA;
+    color: #6C3FB4;
 }
 
 .dashboard-account {

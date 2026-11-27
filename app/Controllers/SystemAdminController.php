@@ -23,6 +23,7 @@ final class SystemAdminController
     {
         $user = $this->requireSystemAdmin();
         $roleFilter = $_GET['role'] ?? '';
+        $statusFilter = $_GET['status'] ?? '';
         $search = trim((string) ($_GET['q'] ?? ''));
         if (
             !is_string($roleFilter) ||
@@ -30,6 +31,13 @@ final class SystemAdminController
         ) {
             http_response_code(422);
             exit('Choose a valid role filter.');
+        }
+        if (
+            !is_string($statusFilter) ||
+            ($statusFilter !== '' && !in_array($statusFilter, ['active', 'inactive'], true))
+        ) {
+            http_response_code(422);
+            exit('Choose a valid account status filter.');
         }
         if (strlen($search) > 120) {
             http_response_code(422);
@@ -41,6 +49,10 @@ final class SystemAdminController
         if ($roleFilter !== '') {
             $conditions[] = 'role = :role';
             $parameters['role'] = $roleFilter;
+        }
+        if ($statusFilter !== '') {
+            $conditions[] = 'is_active = :is_active';
+            $parameters['is_active'] = $statusFilter === 'active' ? 1 : 0;
         }
         if ($search !== '') {
             $conditions[] = '(full_name LIKE :name OR email LIKE :email OR username LIKE :username)';
@@ -143,7 +155,7 @@ final class SystemAdminController
 
     public function userDetails(): void
     {
-        $this->requireSystemAdmin();
+        $user = $this->requireSystemAdmin();
         $targetId = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
         if (!$targetId || $targetId < 1) {
             http_response_code(400);
@@ -458,11 +470,40 @@ final class SystemAdminController
         require dirname(__DIR__) . '/Views/system_admin/audit_logs.php';
     }
 
+    public function applicationOversight(): void
+    {
+        $user = $this->requireSystemAdmin();
+
+        $summary = $this->db->query(
+            'SELECT status, COUNT(*) AS application_count
+             FROM applications
+             GROUP BY status
+             ORDER BY status'
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        $applications = $this->db->query(
+            'SELECT a.id, a.application_number, a.requested_amount,
+                    a.allocated_amount, a.status, a.submission_date,
+                    ap.period_name, bp.name AS programme_name,
+                    u.full_name AS student_name
+             FROM applications a
+             INNER JOIN application_periods ap ON ap.id = a.period_id
+             INNER JOIN bursary_programmes bp ON bp.id = ap.programme_id
+             INNER JOIN users u ON u.id = a.student_id
+             ORDER BY a.updated_at DESC, a.id DESC
+             LIMIT 500'
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        $csrfToken = $this->csrfToken();
+        require dirname(__DIR__) . '/Views/system_admin/application_oversight.php';
+    }
+
     private function loadAuditEvents(): array
     {
         return $this->db->query(
             'SELECT al.action, al.entity_type, al.entity_id,
-                    al.ip_address, al.created_at, u.full_name AS actor_name
+                    al.details, al.ip_address, al.created_at,
+                    u.full_name AS actor_name
              FROM audit_logs al
              LEFT JOIN users u ON u.id = al.user_id
              ORDER BY al.created_at DESC, al.id DESC
@@ -492,18 +533,25 @@ final class SystemAdminController
         return $user;
     }
 
-    private function recordAudit(int $userId, string $action, int $entityId): void
+    private function recordAudit(
+        int $userId,
+        string $action,
+        int $entityId,
+        string $entityType = 'user_or_setting',
+        ?string $details = null
+    ): void
     {
         $statement = $this->db->prepare(
             'INSERT INTO audit_logs
-                (user_id, action, entity_type, entity_id, ip_address)
-             VALUES (:user_id, :action, :entity_type, :entity_id, :ip_address)'
+                (user_id, action, entity_type, entity_id, details, ip_address)
+             VALUES (:user_id, :action, :entity_type, :entity_id, :details, :ip_address)'
         );
         $statement->execute([
             'user_id' => $userId,
             'action' => $action,
-            'entity_type' => 'user_or_setting',
+            'entity_type' => $entityType,
             'entity_id' => $entityId,
+            'details' => $details,
             'ip_address' => substr((string) ($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45),
         ]);
     }

@@ -277,7 +277,6 @@ $sidebarCurrentQuery = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_QUERY) 
             <?php if ($sidebarEmail !== ''): ?><small><?= $sidebarEscape($sidebarEmail) ?></small><?php endif; ?>
             <small><?= $sidebarEscape($sidebarRole) ?></small>
         </div>
-        <?php endif; ?>
         <a href="/account/profile" class="dashboard-account-menu-item">My Profile</a>
         <a href="/account/password/change" class="dashboard-account-menu-item">Account Settings / Change Password</a>
         <form action="/logout" method="POST">
@@ -286,3 +285,4 @@ $sidebarCurrentQuery = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_QUERY) 
         </form>
     </div>
 </div>
+<?php endif; ?>

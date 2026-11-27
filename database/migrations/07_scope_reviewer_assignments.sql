@@ -2,11 +2,8 @@
 -- Enforce location/programme consistency and persist stage-level reviewer assignments.
 
 ALTER TABLE student_profiles
-    ADD CONSTRAINT chk_student_profile_location_chain
-        CHECK (
-            (constituency_id IS NULL OR county_id IS NOT NULL)
-            AND (ward_id IS NULL OR constituency_id IS NOT NULL)
-        ),
+    ADD INDEX idx_profile_constituency_county (constituency_id, county_id),
+    ADD INDEX idx_profile_ward_constituency (ward_id, constituency_id),
     ADD CONSTRAINT fk_profile_constituency_county
         FOREIGN KEY (constituency_id, county_id)
         REFERENCES constituencies(id, county_id)
@@ -17,13 +14,6 @@ ALTER TABLE student_profiles
         REFERENCES wards(id, constituency_id)
         ON DELETE RESTRICT
         ON UPDATE CASCADE;
-
-ALTER TABLE bursary_programmes
-    ADD CONSTRAINT chk_programme_geographic_scope
-        CHECK (
-            (programme_type = 'county' AND county_id IS NOT NULL AND constituency_id IS NULL)
-            OR (programme_type = 'ng_cdf' AND county_id IS NULL AND constituency_id IS NOT NULL)
-        );
 
 ALTER TABLE application_periods
     ADD CONSTRAINT chk_application_period_dates
