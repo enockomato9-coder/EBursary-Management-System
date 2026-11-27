@@ -3,29 +3,373 @@
 declare(strict_types=1);
 
 use App\Core\Router;
+use App\Controllers\AuthController;
+use App\Controllers\DashboardController;
+use App\Database\Connection;
+use App\Controllers\ApplicationController;
+use App\Controllers\ProgrammeController;
+use App\Controllers\StudentApplicationController;
+use App\Controllers\StudentProfileController;
+use App\Controllers\ReviewController;
+use App\Controllers\AdministratorController;
+use App\Controllers\SystemAdminController;
+use App\Controllers\NotificationController;
 
 try {
     require dirname(__DIR__) . '/app/bootstrap.php';
 
+    $config = $GLOBALS['app_config'];
+
+    // Authentication controller.
+    $auth = null;
+
+    $dispatchAuth = static function (string $action) use (&$auth, $config): void {
+        if ($auth === null) {
+            $auth = new AuthController(
+                Connection::getInstance($config['database'])
+            );
+        }
+
+        $auth->{$action}();
+    };
+
+    // Dashboard controller.
+    $dashboard = null;
+
+    $dispatchDashboard = static function () use (&$dashboard, $config): void {
+        if ($dashboard === null) {
+            $dashboard = new DashboardController(
+                Connection::getInstance($config['database'])
+            );
+        }
+
+        $dashboard->index();
+    };
+
+    // Initialize router.
     $router = new Router();
+
+    // Main entry point.
     $router->get('/', static function (): void {
-        echo render('home');
+        if (!empty($_SESSION['user_id'])) {
+            header('Location: /dashboard');
+            exit;
+        }
+
+        header('Location: /login');
+        exit;
     });
 
+    // Registration routes.
+    $router->get('/register', static function () use ($dispatchAuth): void {
+        $dispatchAuth('register');
+    });
+
+    $router->post('/register', static function () use ($dispatchAuth): void {
+        $dispatchAuth('register');
+    });
+
+    // Login routes.
+    $router->get('/login', static function () use ($dispatchAuth): void {
+        $dispatchAuth('login');
+    });
+
+    $router->post('/login', static function () use ($dispatchAuth): void {
+        $dispatchAuth('login');
+    });
+    $router->get('/account/profile', static function () use ($dispatchAuth): void {
+        $dispatchAuth('profile');
+    });
+    $router->post('/account/profile', static function () use ($dispatchAuth): void {
+        $dispatchAuth('profile');
+    });
+    $router->get('/account/password/change', static function () use ($dispatchAuth): void {
+        $dispatchAuth('changePassword');
+    });
+    $router->post('/account/password/change', static function () use ($dispatchAuth): void {
+        $dispatchAuth('changePassword');
+    });
+    $router->get('/settings', static function (): void {
+        header('Location: /account/password/change', true, 303);
+        exit;
+    });
+
+    // Dashboard route.
+    $router->get('/dashboard', static function () use ($dispatchDashboard): void {
+        $dispatchDashboard();
+    });
+    // Application controller.
+    $applications = null;
+
+    $dispatchApplications = static function () use (&$applications, $config): void {
+    if ($applications === null) {
+        $applications = new ApplicationController(
+            Connection::getInstance($config['database'])
+        );
+    }
+
+    $applications->index();
+    };
+
+    // Student applications route.
+    $router->get('/applications', static function () use ($dispatchApplications): void {
+        $dispatchApplications();
+    });
+
+    $programmes = null;
+    $dispatchProgrammes = static function (string $action) use (&$programmes, $config): void {
+        if ($programmes === null) {
+            $programmes = new ProgrammeController(
+                Connection::getInstance($config['database'])
+            );
+        }
+
+        $programmes->{$action}();
+    };
+
+    $router->get('/programmes', static function () use ($dispatchProgrammes): void {
+        $dispatchProgrammes('index');
+    });
+    $router->get('/programmes/details', static function () use ($dispatchProgrammes): void {
+        $dispatchProgrammes('details');
+    });
+
+    $studentApplications = null;
+    $dispatchStudentApplications = static function (string $action) use (
+        &$studentApplications,
+        $config
+    ): void {
+        if ($studentApplications === null) {
+            $studentApplications = new StudentApplicationController(
+                Connection::getInstance($config['database'])
+            );
+        }
+
+        $studentApplications->{$action}();
+    };
+
+    $router->get('/applications/new', static function () use ($dispatchStudentApplications): void {
+        $dispatchStudentApplications('newForm');
+    });
+    $router->post('/applications', static function () use ($dispatchStudentApplications): void {
+        $dispatchStudentApplications('submit');
+    });
+    $router->get('/applications/show', static function () use ($dispatchStudentApplications): void {
+        $dispatchStudentApplications('show');
+    });
+    $router->get('/applications/document', static function () use ($dispatchStudentApplications): void {
+        $dispatchStudentApplications('downloadDocument');
+    });
+
+    $studentProfile = null;
+    $dispatchStudentProfile = static function (string $action) use (
+        &$studentProfile,
+        $config
+    ): void {
+        if ($studentProfile === null) {
+            $studentProfile = new StudentProfileController(
+                Connection::getInstance($config['database'])
+            );
+        }
+
+        $studentProfile->{$action}();
+    };
+    $router->get('/profile', static function () use ($dispatchStudentProfile): void {
+        $dispatchStudentProfile('edit');
+    });
+    $router->post('/profile', static function () use ($dispatchStudentProfile): void {
+        $dispatchStudentProfile('update');
+    });
+
+    $review = null;
+    $dispatchReview = static function (string $action) use (&$review, $config): void {
+        if ($review === null) {
+            $review = new ReviewController(
+                Connection::getInstance($config['database'])
+            );
+        }
+
+        $review->{$action}();
+    };
+    $router->get('/review/assigned', static function () use ($dispatchReview): void {
+        $dispatchReview('assigned');
+    });
+    $router->get('/review/pending', static function () use ($dispatchReview): void {
+        $dispatchReview('pending');
+    });
+    $router->get('/review/in-progress', static function () use ($dispatchReview): void {
+        $dispatchReview('inProgress');
+    });
+    $router->get('/review/completed', static function () use ($dispatchReview): void {
+        $dispatchReview('completed');
+    });
+    $router->get('/review/history', static function () use ($dispatchReview): void {
+        $dispatchReview('history');
+    });
+    $router->get('/review/show', static function () use ($dispatchReview): void {
+        $dispatchReview('show');
+    });
+    $router->post('/review/submit', static function () use ($dispatchReview): void {
+        $dispatchReview('submit');
+    });
+    $router->get('/review/document', static function () use ($dispatchReview): void {
+        $dispatchReview('downloadDocument');
+    });
+
+    $administrator = null;
+    $dispatchAdministrator = static function (string $action) use (
+        &$administrator,
+        $config
+    ): void {
+        if ($administrator === null) {
+            $administrator = new AdministratorController(
+                Connection::getInstance($config['database'])
+            );
+        }
+
+        $administrator->{$action}();
+    };
+    $router->get('/admin/applications', static function () use ($dispatchAdministrator): void {
+        $dispatchAdministrator('applications');
+    });
+    $router->get('/admin/programmes', static function () use ($dispatchAdministrator): void {
+        $dispatchAdministrator('programmes');
+    });
+    $router->post('/admin/programmes/save', static function () use ($dispatchAdministrator): void {
+        $dispatchAdministrator('saveProgramme');
+    });
+    $router->post('/admin/programmes/period/save', static function () use ($dispatchAdministrator): void {
+        $dispatchAdministrator('savePeriod');
+    });
+    $router->post('/admin/programmes/requirements/save', static function () use ($dispatchAdministrator): void {
+        $dispatchAdministrator('saveDocumentRequirement');
+    });
+    $router->post('/admin/applications/decision', static function () use ($dispatchAdministrator): void {
+        $dispatchAdministrator('decideApplication');
+    });
+    $router->get('/admin/reviewers', static function () use ($dispatchAdministrator): void {
+        $dispatchAdministrator('reviewers');
+    });
+    $router->post('/admin/reviewers/assign', static function () use ($dispatchAdministrator): void {
+        $dispatchAdministrator('saveReviewerAssignment');
+    });
+    $router->get('/admin/allocations', static function () use ($dispatchAdministrator): void {
+        $dispatchAdministrator('allocations');
+    });
+    $router->post('/admin/allocations/record', static function () use ($dispatchAdministrator): void {
+        $dispatchAdministrator('recordAllocation');
+    });
+    $router->get('/admin/reports', static function () use ($dispatchAdministrator): void {
+        $dispatchAdministrator('reports');
+    });
+
+    $systemAdmin = null;
+    $dispatchSystemAdmin = static function (string $action) use (
+        &$systemAdmin,
+        $config
+    ): void {
+        if ($systemAdmin === null) {
+            $systemAdmin = new SystemAdminController(
+                Connection::getInstance($config['database'])
+            );
+        }
+
+        $systemAdmin->{$action}();
+    };
+    $router->get('/system/users', static function () use ($dispatchSystemAdmin): void {
+        $dispatchSystemAdmin('users');
+    });
+    $router->get('/system/users/view', static function () use ($dispatchSystemAdmin): void {
+        $dispatchSystemAdmin('userDetails');
+    });
+    $router->post('/system/users/create', static function () use ($dispatchSystemAdmin): void {
+        $dispatchSystemAdmin('createUser');
+    });
+    $router->post('/system/users/update', static function () use ($dispatchSystemAdmin): void {
+        $dispatchSystemAdmin('updateUser');
+    });
+    $router->post('/system/users/reset-password', static function () use ($dispatchSystemAdmin): void {
+        $dispatchSystemAdmin('resetPassword');
+    });
+    $router->get('/system/roles', static function (): void {
+        header('Location: /system/users?roles=1', true, 303);
+        exit;
+    });
+    $router->get('/system/application-oversight', static function () use ($dispatchSystemAdmin): void {
+        $dispatchSystemAdmin('applicationOversight');
+    });
+    $router->get('/system/audit-logs', static function () use ($dispatchSystemAdmin): void {
+        $dispatchSystemAdmin('auditLogs');
+    });
+    $router->get('/system/settings', static function () use ($dispatchSystemAdmin): void {
+        $dispatchSystemAdmin('settings');
+    });
+    $router->post('/system/settings/update', static function () use ($dispatchSystemAdmin): void {
+        $dispatchSystemAdmin('updateSetting');
+    });
+    $router->post('/system/settings/add', static function () use ($dispatchSystemAdmin): void {
+        $dispatchSystemAdmin('createSetting');
+    });
+    $router->get('/system/security', static function () use ($dispatchSystemAdmin): void {
+        $dispatchSystemAdmin('security');
+    });
+    // Logout route.
+    $router->post('/logout', static function () use ($dispatchAuth): void {
+        $dispatchAuth('logout');
+    });
+
+    $notifications = null;
+    $dispatchNotifications = static function (string $action) use (
+        &$notifications,
+        $config
+    ): void {
+        if ($notifications === null) {
+            $notifications = new NotificationController(
+                Connection::getInstance($config['database'])
+            );
+        }
+
+        $notifications->{$action}();
+    };
+    $router->get('/notifications', static function () use ($dispatchNotifications): void {
+        $dispatchNotifications('index');
+    });
+    $router->post('/notifications/read', static function () use ($dispatchNotifications): void {
+        $dispatchNotifications('markRead');
+    });
+
+    $requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+    if (
+        !empty($_SESSION['must_change_password']) &&
+        !in_array($requestPath, ['/account/password/change', '/logout'], true)
+    ) {
+        header('Location: /account/password/change?required=1', true, 303);
+        exit;
+    }
+
+    // Dispatch the incoming request.
     $router->dispatch(
         $_SERVER['REQUEST_METHOD'] ?? 'GET',
         $_SERVER['REQUEST_URI'] ?? '/'
     );
+
 } catch (Throwable $exception) {
     error_log((string) $exception);
+
     http_response_code(500);
 
     $config = $GLOBALS['app_config'] ?? [];
+
     if (($config['debug'] ?? false) === true) {
         echo '<h1>Application error</h1><pre>' .
-            htmlspecialchars($exception->getMessage(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') .
+            htmlspecialchars(
+                $exception->getMessage(),
+                ENT_QUOTES | ENT_SUBSTITUTE,
+                'UTF-8'
+            ) .
             '</pre>';
     } else {
-        echo '<h1>Something went wrong</h1><p>Please try again later.</p>';
+        echo '<h1>Something went wrong</h1>';
+        echo '<p>Please try again later.</p>';
     }
 }
