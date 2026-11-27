@@ -1,0 +1,533 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use PDO;
+use RuntimeException;
+use Throwable;
+
+final class SystemAdminController
+{
+    private const ROLES = ['student', 'reviewer', 'administrator', 'system_admin'];
+
+    public function __construct(private PDO $db)
+    {
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            throw new RuntimeException('Session is not initialized.');
+        }
+    }
+
+    public function users(): void
+    {
+        $user = $this->requireSystemAdmin();
+        $roleFilter = $_GET['role'] ?? '';
+        $search = trim((string) ($_GET['q'] ?? ''));
+        if (
+            !is_string($roleFilter) ||
+            ($roleFilter !== '' && !in_array($roleFilter, self::ROLES, true))
+        ) {
+            http_response_code(422);
+            exit('Choose a valid role filter.');
+        }
+        if (strlen($search) > 120) {
+            http_response_code(422);
+            exit('Search text is too long.');
+        }
+
+        $conditions = [];
+        $parameters = [];
+        if ($roleFilter !== '') {
+            $conditions[] = 'role = :role';
+            $parameters['role'] = $roleFilter;
+        }
+        if ($search !== '') {
+            $conditions[] = '(full_name LIKE :name OR email LIKE :email OR username LIKE :username)';
+            $needle = '%' . $search . '%';
+            $parameters['name'] = $needle;
+            $parameters['email'] = $needle;
+            $parameters['username'] = $needle;
+        }
+        $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
+        $statement = $this->db->prepare(
+            'SELECT id, full_name, email, username, role, is_active,
+                    must_change_password, created_at
+             FROM users' . $where . ' ORDER BY created_at DESC, id DESC'
+        );
+        $statement->execute($parameters);
+        $users = $statement->fetchAll(PDO::FETCH_ASSOC);
+        $csrfToken = $this->csrfToken();
+        $temporaryPassword = $_SESSION['system_admin_temp_password'] ?? null;
+        $temporaryAccount = $_SESSION['system_admin_temp_account'] ?? null;
+        unset(
+            $_SESSION['system_admin_temp_password'],
+            $_SESSION['system_admin_temp_account']
+        );
+
+        require dirname(__DIR__) . '/Views/system_admin/users.php';
+    }
+
+    public function createUser(): void
+    {
+        $user = $this->requireSystemAdmin();
+        if (!$this->isPost() || !$this->verifyCsrf()) {
+            http_response_code(419);
+            exit('Your session expired. Reload the page and try again.');
+        }
+
+        $fullName = trim((string) ($_POST['full_name'] ?? ''));
+        $email = strtolower(trim((string) ($_POST['email'] ?? '')));
+        $username = strtolower(trim((string) ($_POST['username'] ?? '')));
+        $role = $_POST['role'] ?? '';
+        $status = $_POST['is_active'] ?? '';
+        if (
+            $fullName === '' ||
+            strlen($fullName) > 150 ||
+            !filter_var($email, FILTER_VALIDATE_EMAIL) ||
+            strlen($email) > 190 ||
+            !preg_match('/\A[a-z0-9][a-z0-9._-]{2,79}\z/', $username) ||
+            !is_string($role) ||
+            !in_array($role, ['administrator', 'reviewer'], true) ||
+            !in_array($status, ['0', '1'], true)
+        ) {
+            http_response_code(422);
+            exit('Enter valid account details and choose Reviewer or Administrator.');
+        }
+
+        $temporaryPassword = bin2hex(random_bytes(9)) . 'aA!';
+        try {
+            $this->db->beginTransaction();
+            $insert = $this->db->prepare(
+                'INSERT INTO users
+                    (full_name, email, username, password_hash, role,
+                     is_active, must_change_password)
+                 VALUES
+                    (:full_name, :email, :username, :password_hash, :role,
+                     :is_active, 1)'
+            );
+            $insert->execute([
+                'full_name' => $fullName,
+                'email' => $email,
+                'username' => $username,
+                'password_hash' => password_hash($temporaryPassword, PASSWORD_DEFAULT),
+                'role' => $role,
+                'is_active' => (int) $status,
+            ]);
+            $accountId = (int) $this->db->lastInsertId();
+            $this->recordAudit(
+                (int) $user['id'],
+                'user_account_created',
+                $accountId,
+                'user',
+                'role=' . $role . '; active=' . $status
+            );
+            $this->db->commit();
+            $_SESSION['system_admin_temp_password'] = $temporaryPassword;
+            $_SESSION['system_admin_temp_account'] = $username;
+            header('Location: /system/users?created=1', true, 303);
+            exit;
+        } catch (Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            if ($exception instanceof \PDOException && $exception->getCode() === '23000') {
+                http_response_code(409);
+                exit('An account already uses that email address or username.');
+            }
+            error_log('EPay system account creation error: ' . $exception->getMessage());
+            http_response_code(500);
+            exit('The account could not be created.');
+        }
+    }
+
+    public function userDetails(): void
+    {
+        $this->requireSystemAdmin();
+        $targetId = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
+        if (!$targetId || $targetId < 1) {
+            http_response_code(400);
+            exit('A valid user account is required.');
+        }
+        $statement = $this->db->prepare(
+            'SELECT id, full_name, email, username, role, is_active,
+                    must_change_password, created_at, updated_at
+             FROM users WHERE id = :id LIMIT 1'
+        );
+        $statement->execute(['id' => $targetId]);
+        $account = $statement->fetch(PDO::FETCH_ASSOC);
+        if (!$account) {
+            http_response_code(404);
+            exit('User account not found.');
+        }
+        $activity = $this->db->prepare(
+            "SELECT action, entity_type, entity_id, details, ip_address, created_at
+             FROM audit_logs
+             WHERE user_id = :actor_id
+                OR (entity_id = :target_id AND entity_type IN ('user', 'user_or_setting'))
+             ORDER BY created_at DESC, id DESC
+             LIMIT 100"
+        );
+        $activity->execute([
+            'actor_id' => $targetId,
+            'target_id' => $targetId,
+        ]);
+        $events = $activity->fetchAll(PDO::FETCH_ASSOC);
+        $temporaryPassword = $_SESSION['system_admin_temp_password'] ?? null;
+        $temporaryAccount = $_SESSION['system_admin_temp_account'] ?? null;
+        unset(
+            $_SESSION['system_admin_temp_password'],
+            $_SESSION['system_admin_temp_account']
+        );
+        $csrfToken = $this->csrfToken();
+
+        require dirname(__DIR__) . '/Views/system_admin/user_details.php';
+    }
+
+    public function resetPassword(): void
+    {
+        $user = $this->requireSystemAdmin();
+        if (!$this->isPost() || !$this->verifyCsrf()) {
+            http_response_code(419);
+            exit('Your session expired. Reload the page and try again.');
+        }
+        $targetId = filter_var($_POST['user_id'] ?? null, FILTER_VALIDATE_INT);
+        if (!$targetId || $targetId < 1 || $targetId === (int) $user['id']) {
+            http_response_code(422);
+            exit('Choose another valid account to reset.');
+        }
+
+        $temporaryPassword = bin2hex(random_bytes(9)) . 'aA!';
+        try {
+            $this->db->beginTransaction();
+            $target = $this->db->prepare('SELECT id FROM users WHERE id = :id FOR UPDATE');
+            $target->execute(['id' => $targetId]);
+            if (!$target->fetchColumn()) {
+                $this->db->rollBack();
+                http_response_code(404);
+                exit('User account not found.');
+            }
+            $update = $this->db->prepare(
+                'UPDATE users
+                 SET password_hash = :password_hash, must_change_password = 1
+                 WHERE id = :id'
+            );
+            $update->execute([
+                'password_hash' => password_hash($temporaryPassword, PASSWORD_DEFAULT),
+                'id' => $targetId,
+            ]);
+            $this->recordAudit(
+                (int) $user['id'],
+                'password_reset_initiated',
+                (int) $targetId,
+                'user'
+            );
+            $this->db->commit();
+            $_SESSION['system_admin_temp_password'] = $temporaryPassword;
+            $_SESSION['system_admin_temp_account'] = 'account #' . $targetId;
+            header('Location: /system/users/view?id=' . (int) $targetId, true, 303);
+            exit;
+        } catch (Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            error_log('EPay system password reset error: ' . $exception->getMessage());
+            http_response_code(500);
+            exit('The password reset could not be completed.');
+        }
+    }
+
+    public function updateUser(): void
+    {
+        $user = $this->requireSystemAdmin();
+        if (!$this->isPost() || !$this->verifyCsrf()) {
+            http_response_code(419);
+            exit('Your session expired. Reload the page and try again.');
+        }
+        $targetId = filter_var($_POST['user_id'] ?? null, FILTER_VALIDATE_INT);
+        $role = $_POST['role'] ?? '';
+        $active = ($_POST['is_active'] ?? '') === '1' ? 1 : 0;
+        if (
+            !$targetId ||
+            $targetId < 1 ||
+            !is_string($role) ||
+            !in_array($role, self::ROLES, true)
+        ) {
+            http_response_code(422);
+            exit('Choose a valid user role and account state.');
+        }
+        if ($targetId === (int) $user['id']) {
+            http_response_code(409);
+            exit('You cannot change your own account role or active state.');
+        }
+
+        try {
+            $this->db->beginTransaction();
+            $lookup = $this->db->prepare(
+                'SELECT role, is_active FROM users WHERE id = :id FOR UPDATE'
+            );
+            $lookup->execute(['id' => $targetId]);
+            $target = $lookup->fetch(PDO::FETCH_ASSOC);
+            if (!$target) {
+                $this->db->rollBack();
+                http_response_code(404);
+                exit('User account not found.');
+            }
+
+            if (
+                $target['role'] === 'system_admin' &&
+                (int) $target['is_active'] === 1 &&
+                ($role !== 'system_admin' || $active === 0)
+            ) {
+                $remaining = $this->db->prepare(
+                    "SELECT COUNT(*) FROM users
+                     WHERE role = 'system_admin' AND is_active = 1 AND id <> :id"
+                );
+                $remaining->execute(['id' => $targetId]);
+                if ((int) $remaining->fetchColumn() < 1) {
+                    $this->db->rollBack();
+                    http_response_code(409);
+                    exit('At least one other active system administrator must remain.');
+                }
+            }
+
+            $update = $this->db->prepare(
+                'UPDATE users SET role = :role, is_active = :is_active WHERE id = :id'
+            );
+            $update->execute([
+                'role' => $role,
+                'is_active' => $active,
+                'id' => $targetId,
+            ]);
+            $this->recordAudit((int) $user['id'], 'user_account_updated', $targetId);
+            $this->db->commit();
+            header('Location: /system/users?updated=1', true, 303);
+            exit;
+        } catch (Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            error_log('EPay system user update error: ' . $exception->getMessage());
+            http_response_code(500);
+            exit('The user account could not be updated.');
+        }
+    }
+
+    public function settings(): void
+    {
+        $user = $this->requireSystemAdmin();
+        $settings = $this->db->query(
+            "SELECT id, setting_key, setting_value, description, updated_at
+             FROM system_settings
+             WHERE LOWER(setting_key) NOT REGEXP
+                'password|secret|token|credential|api[_-]?key'
+             ORDER BY setting_key"
+        )->fetchAll(PDO::FETCH_ASSOC);
+        $csrfToken = $this->csrfToken();
+
+        require dirname(__DIR__) . '/Views/system_admin/settings.php';
+    }
+
+    public function updateSetting(): void
+    {
+        $user = $this->requireSystemAdmin();
+        if (!$this->isPost() || !$this->verifyCsrf()) {
+            http_response_code(419);
+            exit('Your session expired. Reload the page and try again.');
+        }
+        $settingId = filter_var($_POST['setting_id'] ?? null, FILTER_VALIDATE_INT);
+        $value = $_POST['setting_value'] ?? null;
+        if (!$settingId || $settingId < 1 || !is_string($value) || strlen($value) > 5000) {
+            http_response_code(422);
+            exit('Enter a valid system setting value.');
+        }
+
+        $statement = $this->db->prepare(
+            "UPDATE system_settings
+             SET setting_value = :value, updated_by = :updated_by
+             WHERE id = :id
+                AND LOWER(setting_key) NOT REGEXP
+                    'password|secret|token|credential|api[_-]?key'"
+        );
+        $statement->execute([
+            'value' => $value,
+            'updated_by' => $user['id'],
+            'id' => $settingId,
+        ]);
+        if ($statement->rowCount() === 0) {
+            $check = $this->db->prepare(
+                'SELECT setting_key FROM system_settings WHERE id = :id'
+            );
+            $check->execute(['id' => $settingId]);
+            $settingKey = $check->fetchColumn();
+            if ($settingKey === false) {
+                http_response_code(404);
+                exit('System setting not found.');
+            }
+            if (preg_match(
+                '/password|secret|token|credential|api[_-]?key/i',
+                (string) $settingKey
+            )) {
+                http_response_code(403);
+                exit('Sensitive system settings cannot be edited here.');
+            }
+        }
+        $this->recordAudit((int) $user['id'], 'system_setting_updated', $settingId);
+        header('Location: /system/settings?updated=1', true, 303);
+        exit;
+    }
+
+    public function createSetting(): void
+    {
+        $user = $this->requireSystemAdmin();
+        if (!$this->isPost() || !$this->verifyCsrf()) {
+            http_response_code(419);
+            exit('Your session expired. Reload the page and try again.');
+        }
+        $key = $_POST['setting_key'] ?? '';
+        $value = $_POST['setting_value'] ?? '';
+        $description = $_POST['description'] ?? '';
+        if (
+            !is_string($key) ||
+            !is_string($value) ||
+            !is_string($description) ||
+            !preg_match('/^[a-z][a-z0-9._-]{1,149}$/', $key) ||
+            strlen($value) > 5000 ||
+            strlen($description) > 255 ||
+            preg_match('/password|secret|token|credential|api[_-]?key/i', $key)
+        ) {
+            http_response_code(422);
+            exit('Use a valid non-secret setting key and values within the length limits.');
+        }
+
+        $existing = $this->db->prepare(
+            'SELECT id FROM system_settings WHERE setting_key = :setting_key LIMIT 1'
+        );
+        $existing->execute(['setting_key' => $key]);
+        if ($existing->fetchColumn()) {
+            http_response_code(409);
+            exit('That setting key already exists.');
+        }
+
+        try {
+            $this->db->beginTransaction();
+            $insert = $this->db->prepare(
+                'INSERT INTO system_settings
+                    (setting_key, setting_value, description, updated_by)
+                 VALUES (:setting_key, :setting_value, :description, :updated_by)'
+            );
+            $insert->execute([
+                'setting_key' => $key,
+                'setting_value' => $value,
+                'description' => $description !== '' ? $description : null,
+                'updated_by' => $user['id'],
+            ]);
+            $this->recordAudit(
+                (int) $user['id'],
+                'system_setting_created',
+                (int) $this->db->lastInsertId()
+            );
+            $this->db->commit();
+            header('Location: /system/settings?updated=1', true, 303);
+            exit;
+        } catch (Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            error_log('EPay system setting creation error: ' . $exception->getMessage());
+            http_response_code(500);
+            exit('The system setting could not be created.');
+        }
+    }
+
+    public function auditLogs(): void
+    {
+        $user = $this->requireSystemAdmin();
+        $securityView = false;
+        $events = $this->loadAuditEvents();
+
+        require dirname(__DIR__) . '/Views/system_admin/audit_logs.php';
+    }
+
+    public function security(): void
+    {
+        $user = $this->requireSystemAdmin();
+        $securityView = true;
+        $events = $this->loadAuditEvents();
+
+        require dirname(__DIR__) . '/Views/system_admin/audit_logs.php';
+    }
+
+    private function loadAuditEvents(): array
+    {
+        return $this->db->query(
+            'SELECT al.action, al.entity_type, al.entity_id,
+                    al.ip_address, al.created_at, u.full_name AS actor_name
+             FROM audit_logs al
+             LEFT JOIN users u ON u.id = al.user_id
+             ORDER BY al.created_at DESC, al.id DESC
+             LIMIT 200'
+        )->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    private function requireSystemAdmin(): array
+    {
+        $userId = (int) ($_SESSION['user_id'] ?? 0);
+        if ($userId < 1) {
+            header('Location: /login', true, 303);
+            exit;
+        }
+        $statement = $this->db->prepare(
+            "SELECT id, full_name FROM users
+             WHERE id = :id AND role = 'system_admin' AND is_active = 1
+             LIMIT 1"
+        );
+        $statement->execute(['id' => $userId]);
+        $user = $statement->fetch(PDO::FETCH_ASSOC);
+        if (!$user) {
+            http_response_code(403);
+            exit('Access denied.');
+        }
+
+        return $user;
+    }
+
+    private function recordAudit(int $userId, string $action, int $entityId): void
+    {
+        $statement = $this->db->prepare(
+            'INSERT INTO audit_logs
+                (user_id, action, entity_type, entity_id, ip_address)
+             VALUES (:user_id, :action, :entity_type, :entity_id, :ip_address)'
+        );
+        $statement->execute([
+            'user_id' => $userId,
+            'action' => $action,
+            'entity_type' => 'user_or_setting',
+            'entity_id' => $entityId,
+            'ip_address' => substr((string) ($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45),
+        ]);
+    }
+
+    private function isPost(): bool
+    {
+        return ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
+    }
+
+    private function csrfToken(): string
+    {
+        if (empty($_SESSION['csrf_token'])) {
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        }
+
+        return (string) $_SESSION['csrf_token'];
+    }
+
+    private function verifyCsrf(): bool
+    {
+        $token = $_POST['csrf_token'] ?? '';
+
+        return is_string($token) &&
+            isset($_SESSION['csrf_token']) &&
+            hash_equals((string) $_SESSION['csrf_token'], $token);
+    }
+}

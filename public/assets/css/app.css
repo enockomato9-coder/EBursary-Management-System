@@ -1,13 +1,13 @@
 :root {
     color-scheme: light;
-    --navy: #10233f;
-    --navy-light: #18395f;
-    --gold: #c99a3b;
-    --ink: #1d2b3c;
-    --muted: #647286;
+    --navy: #123d2d;
+    --navy-light: #1b5a40;
+    --gold: #d3a33c;
+    --ink: #24352a;
+    --muted: #68796d;
     --paper: #ffffff;
-    --surface: #f4f6f9;
-    --line: #e2e7ee;
+    --surface: #f4f8f5;
+    --line: #dfe9e1;
 }
 
 * {
@@ -229,6 +229,17 @@ a {
     color: var(--navy-light);
     font-weight: 700;
     text-underline-offset: 4px;
+}
+
+.btn-primary {
+    border-color: #237a4e;
+    background: #237a4e;
+}
+
+.btn-primary:hover,
+.btn-primary:focus-visible {
+    border-color: #1b6b43;
+    background: #1b6b43;
 }
 
 @media (max-width: 640px) {

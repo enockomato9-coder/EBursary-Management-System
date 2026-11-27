@@ -6,21 +6,40 @@ namespace App\Core;
 
 final class Router
 {
-    /** @var array<string, callable(): void> */
-    private array $getRoutes = [];
+    /** @var array<string, array<string, callable(): void>> */
+    private array $routes = [];
 
     public function get(string $path, callable $handler): void
     {
-        $this->getRoutes[$this->normalizePath($path)] = $handler;
+        $this->addRoute('GET', $path, $handler);
+    }
+
+    public function post(string $path, callable $handler): void
+    {
+        $this->addRoute('POST', $path, $handler);
+    }
+
+    private function addRoute(
+        string $method,
+        string $path,
+        callable $handler
+    ): void {
+        $path = $this->normalizePath($path);
+
+        $this->routes[$method][$path] = $handler;
     }
 
     public function dispatch(string $method, string $uri): void
     {
-        $path = parse_url($uri, PHP_URL_PATH);
-        $path = is_string($path) ? $this->normalizePath($path) : '/';
+        $method = strtoupper($method);
 
-        if (strtoupper($method) === 'GET' && isset($this->getRoutes[$path])) {
-            ($this->getRoutes[$path])();
+        $parsedPath = parse_url($uri, PHP_URL_PATH);
+        $path = is_string($parsedPath)
+            ? $this->normalizePath($parsedPath)
+            : '/';
+
+        if (isset($this->routes[$method][$path])) {
+            ($this->routes[$method][$path])();
             return;
         }
 

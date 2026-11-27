@@ -2,62 +2,94 @@
 
 **National Electronic Bursary Application and Management Platform**
 
-EPay is an academic demonstration project for digitizing bursary applications and administration in Kenya. It is not an officially deployed government system.
+EPay is an academic demonstration prototype for digitizing bursary applications and administration in Kenya. It is not an officially deployed government system.
 
-## Project foundation
+## Current implementation
 
-The project uses native PHP 8.2 and a lightweight MVC-inspired structure. The public document root is `public/`; private application documents belong under `storage/private/uploads/`, outside that document root. The current foundation contains only a landing page, routing, configuration loading, session initialization, and a PDO connection factory. Student registration, administrator authentication, and bursary workflows are not implemented yet.
+- Native PHP 8.2, PDO, MySQL/MariaDB, HTML, CSS and vanilla JavaScript.
+- Shared responsive dashboard sidebar with desktop collapse, mobile drawer, overlay, keyboard controls and saved desktop preference.
+- Student profile/location editing and location-matched bursary programme browsing.
+- Student application submission, programme-required document uploads, status history and owner-only document downloads.
+- Reviewer assignment-scoped queues, stage reviews, comments and recommendations.
+- Administrator application decisions, reviewer assignments, allocation records and database-backed reports.
+- System administrator user/role updates, non-secret settings and audit/security activity views.
+
+Application documents are stored under `storage/private/uploads/`, outside the public document root. The application does not transfer money.
+
+## Requirements and local setup
+
+- PHP 8.2 or newer with `pdo_mysql` and `fileinfo`
+- XAMPP MariaDB/MySQL (start and manage it yourself through XAMPP)
+- No package manager, paid API or external service is required
+
+1. Copy `.env.example` to `.env` and set the local database host, port, name, username and password. Never commit `.env`.
+2. Read the [database setup guide](./database/README.md). Do not apply migrations to an existing database until its history is checked and backed up. EPay does not start, stop, reset or reconfigure database services.
+3. Configure the web server document root as `public/`.
+4. From the project root, run `php -S 127.0.0.1:8000 -t public` and open `http://127.0.0.1:8000`.
+
+The database migration runner and fictional sample data are separate operations. Seeded demo accounts are inactive and have no usable passwords.
+
+## Getting a local demonstration ready
+
+1. Register a student account, sign in, and set its county and (for NG-CDF programmes) constituency under **My Profile**.
+2. An authorized local database administrator must ensure there is at least one active system administrator account. For a fresh academic database only, register your own account, then promote that account using phpMyAdmin or an equivalent trusted database tool; do not promote a shared or real user's account. The application does not create an initial privileged account or provide a default password.
+3. Use the existing schema/sample records or a reviewed, authorized database setup to provide an active programme, a current application period, its required documents, and reviewer workflow stages. Programme and application-period management screens are not implemented yet.
+4. As system administrator, activate and assign a reviewer role. As administrator, assign one active reviewer to each reviewer workflow stage.
+5. Test the student submission, reviewer recommendation, administrator decision and allocation-record steps described below.
+
+## Routes
+
+| Role | Route | Purpose |
+|---|---|---|
+| Student | `/programmes` | Browse matching current/upcoming programme periods |
+| Student | `/profile` | Update education and location details |
+| Student | `/applications` | View submitted applications and status |
+| Student | `/applications/new?period_id=ID` | Submit an application and required files |
+| Reviewer | `/review/assigned` | View applications at assigned workflow stages |
+| Reviewer | `/review/history` | View completed reviews |
+| Administrator | `/admin/applications` | Record approve/reject decisions for verified/recommended applications |
+| Administrator | `/admin/reviewers` | Assign or deactivate a reviewer per workflow stage |
+| Administrator | `/admin/allocations` | Record allocations for approved applications (no transfer) |
+| Administrator | `/admin/reports` | View database-backed application counts |
+| System administrator | `/system/users` | Manage account roles and active state |
+| System administrator | `/system/settings` | Edit existing non-secret setting values |
+| System administrator | `/system/audit-logs` | View recorded audit activity |
+| System administrator | `/system/security` | View audited security-relevant activity |
+
+## Manual end-to-end checks
+
+Use only fictional/local accounts and documents.
+
+1. **Sidebar:** Sign in to each available role. On desktop, collapse/expand and navigate to another page; reload and confirm preference persists. At a narrow viewport, open the menu, close it with the overlay, Escape, and a navigation link.
+2. **Student:** Register or use an active student account. Set county/constituency in `/profile`. Browse `/programmes`, confirm only matching active/future periods appear, open an active programme, submit a valid requested amount and required test files, then open the saved application and download its document.
+3. **Ownership:** While signed in as another student, change the application/document `id` in the URL. The other student's record and private file should not be returned.
+4. **Reviewer:** As administrator, assign one active reviewer to the programme's current reviewer stage. Sign in as that reviewer, open `/review/assigned`, download an application document, and submit a recommendation with comments. Confirm the application and status history change, and verify another reviewer cannot access the assignment.
+5. **Administrator:** In `/admin/applications`, approve or reject only a verified/recommended application. Record an allocation only for an approved application and confirm it cannot exceed the requested amount. This writes an administrative record only.
+6. **System administrator:** Update another account's role/state, inspect audit activity, and edit an existing non-secret setting. Confirm self-role changes and disabling the last active system administrator are rejected.
+
+PHP syntax checks can be run with `C:\xampp\php\php.exe -l <file>`. Route/database behavior must be checked against a correctly configured local MariaDB instance; this work did not connect to or change a database.
+
+## Incomplete or constrained features
+
+- Creating/editing bursary programmes and application periods is not available in the UI; seed or otherwise configure these records through an authorized setup process.
+- A reviewer stage is configured for one active reviewer. Multi-reviewer consensus is not implemented.
+- Student correction/resubmission for `incomplete` or `returned` applications is not implemented.
+- Failed-login event monitoring is not instrumented; the Security Activity page displays existing audit events only.
+- Notifications, appeals, support, role-permission matrices, and profile editing for non-students are not implemented.
+- No authenticated routes or browser/database integration tests were run in this environment.
+
+## Project structure
 
 ```text
 app/
-  Core/             Routing
-  Controllers/      HTTP controllers (to be added)
+  Controllers/      HTTP controllers and role checks
+  Core/             Router
   Database/         PDO connection factory
-  Middleware/       Request middleware (to be added)
-  Models/           Domain models (to be added)
+  Models/           Application retrieval model
   Support/          Environment and view helpers
-  Views/            Page templates and shared layouts
+  Views/            Role dashboards, workflows and shared sidebar
 config/             Application and database configuration
-database/
-  migrations/       Database migration scripts
-public/
-  assets/           Public CSS and JavaScript
-    vendor/         Locally hosted third-party assets
-  index.php         Web entry point
-storage/
-  logs/             Local application logs
-  private/uploads/  Private uploaded documents; never serve as public files
+database/           Numbered MariaDB migrations, runner and fictional seed
+public/             Web entry point and public assets only
+storage/private/    Private application document storage
 ```
-
-## Requirements
-
-- PHP 8.2 or newer with the PDO MySQL driver enabled
-- MySQL or MariaDB, when database-backed features are introduced
-
-No package manager or external service is required by this foundation.
-
-Bootstrap 5.3.8 is included as a locally hosted stylesheet. The current landing page has no interactive Bootstrap components, so its JavaScript bundle is not needed.
-
-## Local configuration
-
-1. Copy `.env.example` to `.env`.
-2. Set `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, and `DB_PASSWORD` to match your local MySQL/MariaDB setup. Do not commit `.env`.
-3. Review `APP_ENV`, `APP_DEBUG`, and `APP_TIMEZONE` for your environment.
-4. Create the configured database and database user using your local database administration tool. The application does not create, start, stop, or reconfigure database services.
-
-The small environment loader reads `.env` when present. Values already supplied by the process environment take precedence. No database connection is attempted while rendering the foundation landing page; `App\Database\Connection::getInstance()` connects only when called.
-
-## Run locally
-
-From the project root, start PHP's built-in development server with `php -S 127.0.0.1:8000 -t public` and open `http://127.0.0.1:8000`.
-
-The document root must remain `public/`. Do not expose the project root or `storage/` through a web server. Configure production web servers to route requests to `public/index.php` and keep `storage/private/uploads/` inaccessible over HTTP.
-
-## Security foundation
-
-- Session cookies use HTTP-only, SameSite=Lax settings and are marked Secure when HTTPS is detected.
-- Database access uses PDO with exception mode, associative fetches, and native prepared statements.
-- Private uploads are kept outside the public document root.
-- Production deployments should set `APP_DEBUG=false` and configure the web server to use HTTPS.
-
-CSRF handling, role-based authorization, server-side form validation, upload validation, audit logging, and domain workflows will be added with their respective features; this foundation does not claim to implement them.
