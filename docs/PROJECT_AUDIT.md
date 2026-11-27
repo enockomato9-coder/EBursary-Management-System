@@ -1,195 +1,131 @@
 # EPay Project Audit
 
 Audit date: 2026-11-27
-
-## Scope and environment
-
-- Repository: `enockomato9-coder/EPay`
-- Current branch: `epay-completion`
-- Working tree: clean before audit edits
-- Development environment: GitHub Codespaces
-- PHP CLI: 8.3.33
-- Composer: available
-- Node.js: 24.22.2
-- MariaDB/MySQL server/client: not currently available in the environment
-- `.env`: absent; only `.env.example` is present
-- No database-backed tests or browser tests were run during the audit
+Repository: `enockomato9-coder/EPay`
+Branch: `epay-completion`
 
 ## Architecture
 
-EPay is a native PHP 8 application using:
+EPay remains a native PHP 8.2+ / PDO / MariaDB application. `public/index.php`
+is the front controller, `app/Core/Router.php` dispatches exact routes, and the
+numbered SQL migrations define the schema. Private student documents are kept
+under `storage/private/uploads/`, outside the public document root. This is an
+academic demonstration prototype, not a deployed government service; it does
+not transfer funds.
 
-- `public/index.php` as the front controller
-- `app/Core/Router.php` for exact GET/POST route matching
-- `app/bootstrap.php` for environment loading, autoloading, configuration, timezone setup, and sessions
-- PDO in `app/Database/Connection.php`
-- Controllers in `app/Controllers`
-- PHP views in `app/Views`
-- Numbered SQL migrations and an integrity-checking migration runner in `database/`
-- Private upload storage below `storage/private/uploads/`
+## Implemented workflows
 
-The application is currently organized consistently enough to complete incrementally without a framework migration.
+- Student registration, login, profile and location updates, matching
+  programmes, application submission, status history and owner-only document
+  access.
+- Reviewer stage assignments, assigned queues, review records, recommendations,
+  history and assignment-authorized document downloads.
+- Administrator programme, period, eligibility, budget and required-document
+  configuration; reviewer assignment; application decisions; allocation
+  records; and database-backed reports.
+- System administrator user search, account creation and updates, forced
+  password changes, audit/security views, application oversight, and non-secret
+  settings.
+- User-scoped notifications for submissions, reviews, decisions and allocations;
+  notifications can be marked read with CSRF protection.
+- Purple, white and gold application styling; desktop sidebar collapse,
+  mobile drawer, overlay and keyboard controls.
+- Apache front-controller rewrite rules in `public/.htaccess`. In Codespaces,
+  the PHP development server must use `-t public`.
 
-## Implemented functionality
+## Environment and database verification
 
-The existing codebase contains:
+- PHP CLI 8.3.33; loaded config `/opt/php/8.3.33/ini/php.ini`.
+- The host already had the PHP 8.3 MySQL extension package. The matching
+  `pdo_mysql.so` was enabled for this PHP ABI, and `php -m` showed both `PDO`
+  and `pdo_mysql`.
+- An actual PHP PDO connection succeeded against an isolated MariaDB 10.11.14
+  instance on port 3307.
+- Migrations 01 through 09 were applied in order to a freshly created,
+  disposable `epay_test` database. The fictional `database/seed_demo.sql` data
+  loaded successfully.
+- Schema inspection found 18 tables, 29 foreign keys, both new budget columns,
+  and the expected application/status indexes. The migration runner was also
+  run in dry-run mode after schema application.
+- Test accounts were fictional seed accounts with disposable test passwords.
+  `.env` is ignored and was not committed.
 
-- Student, reviewer, administrator, and system-administrator roles
-- Student registration and login
-- Email-or-username login support
-- Password verification, forced password changes, logout, session timeout, and session regeneration
-- CSRF tokens on state-changing forms
-- Student profile and location editing
-- Location-matched programme browsing
-- Student application creation and submission
-- Required-document uploads
-- Owner-only application and private-document access
-- Reviewer assigned queues and review history
-- Stage-specific reviewer assignment and recommendation submission
-- Administrator application decisions and allocation records
-- Database-backed administrator reports
-- System-administrator account listing, filtering, account updates, and password reset actions
-- Non-secret system settings
-- Audit and security activity views
-- Shared responsive dashboard sidebar and mobile drawer behavior
+## HTTP and workflow test results
 
-PHP syntax validation passed for all PHP application and database files checked during the audit.
+Using `php -S 0.0.0.0:8000 -t public`, the app returned 200 for `/login`,
+`/register`, the CSS assets and authenticated role pages; `/` redirected to
+`/login`; an unknown route returned 404; and an unauthenticated administrator
+request redirected to login. The initial port 8000 404 was because no web server
+was listening. Once started with the correct document root, local HTTP routes
+responded normally.
 
-## Verified in Codespaces
+Across the workflow and focused follow-up HTTP checks, 67 assertions passed.
+Four final administrator input-validation assertions and three uniqueness
+checks also passed, bringing the documented total to 74:
 
-The following checks were completed in this environment:
+- Registration, login, profile updates, location-matched programme discovery,
+  programme details, application submission and tracking.
+- Valid PDF upload, student-owned download, no public static access to private
+  storage, and rejection of other students' application/document requests.
+- Assigned reviewer access, document download, recommendation, and denial of
+  an unassigned reviewer's access.
+- Administrator decision, allocation, programme creation and editing, period
+  creation and editing, document-requirement creation and editing, reviewer
+  assignment and reports.
+- System administrator search/filter, account details, oversight/audit/settings
+  routes, account creation, one-time temporary password, forced password
+  change, account role update and non-secret setting creation.
+- Workflow notifications, mark-read, invalid CSRF rejection, cross-account
+  notification denial, logout/session termination, impossible date rejection,
+  and protection against changing the geographic scope of a programme with
+  existing applications.
+- Malformed programme, period and document-requirement IDs are rejected, and a
+  document requirement cannot reference a nonexistent programme.
+- Duplicate programme, period and document-requirement inserts return conflict
+  responses instead of generic server errors.
+- Database records confirmed the submitted → recommended → approved → allocated
+  history, associated review and audit events, and four notification records.
 
-- PHP 8.3 CLI syntax checks for application, database, route, and view PHP files
-- Migration SQL dry-run parsing
-- MariaDB 10.11 test-service setup
-- All numbered migrations 01 through 08 applied successfully to a fresh disposable database
-- Fictional seed SQL loaded into the disposable test database
-- PHP development server started on port 8000
-- Login page HTTP 200
-- Unknown route HTTP 404
-- Dashboard CSS HTTP 200
-- Ephemeral system-administrator login and session regeneration
-- Authenticated HTTP 200 for dashboard, users, account details, application oversight, audit logs, settings, and security routes
-- System-administrator account creation POST and redirect
-- One-time temporary-password presentation
-- Automatic clearing of temporary-password session flash data after first render
-- Purple, white, and gold dashboard palette confirmed in the served CSS
+An initial integration attempt exposed a null-reference TypeError when first
+opening a student's profile. Location loading was changed to return initialized
+arrays; the subsequent profile and application workflow checks passed. One
+early system-user test assertion expected usernames to be displayed in the
+table; it was corrected to check the displayed full name. The system-user
+filtering and remaining checks then passed.
 
-### Migration compatibility correction
+The Codespaces forwarded port hostname redirected the unauthenticated shell
+request to the GitHub Codespaces sign-in page. The application itself was
+verified locally on the forwarded listener. Browser automation was unavailable
+(no browser executable or Playwright/Puppeteer package was installed), so no
+visual screenshot or mobile-device rendering test is claimed.
 
-Migration 07 initially failed under MariaDB 10.11.14. Confirmed root causes:
+Changed PHP files passed `php -l`; `database/migrate.php --dry-run` validated
+migrations 01 through 09; and `git diff --check` passed.
 
-- MariaDB rejected `CHECK` expressions containing `OR`/`IS NULL` column-chain logic.
-- Composite foreign keys also required explicit composite indexes on `student_profiles`.
+## Remaining constraints
 
-The migration was corrected to remove unsupported location-chain and programme-scope `CHECK` expressions, retain composite indexes and foreign keys, and keep application-layer validation as the server-side source of truth for those combinations.
+- Student draft autosave, corrections and resubmission for `incomplete` or
+  `returned` applications are not implemented.
+- Appeals, support and email/push delivery are not implemented. Notifications
+  are in-app only.
+- Administrator access is role-wide: the schema has reviewer-stage assignments
+  but no administrator county/constituency scope assignment. County-specific
+  administrator authorization must be added before production use.
+- Reviewer workflow supports one active reviewer per stage; consensus review
+  is not implemented. The administrator records a decision after reviewer
+  recommendations.
+- Only fictional seed geographic data is supplied. Production-scale jurisdiction
+  data is not included.
+- Non-student profile editing, failed-login event monitoring, password recovery,
+  and a granular role-permission matrix are not implemented.
+- Browser-level responsive checks were not available. Manual sidebar
+  interaction and XAMPP/Apache behavior still need visual confirmation.
+- This verification used a disposable local MariaDB instance, not XAMPP or a
+  production database.
 
-The corrected migration sequence passed 01 through 08 in a fresh MariaDB database.
+## Handover
 
-## Confirmed critical defects
-
-### System administration
-
-1. `/system/users/view` calls `SystemAdminController::userDetails()`, but the required `app/Views/system_admin/user_details.php` view does not exist.
-2. `/system/application-oversight` calls `SystemAdminController::applicationOversight()`, but no such method exists.
-3. `SystemAdminController::recordAudit()` accepts three arguments, but account creation and password reset call it with five arguments. The extra entity-type and details values are not supported by the current method signature.
-4. The system users view does not provide the search form, create-account form, password-reset controls, or individual detail links described as required, even though parts of the controller implement those operations.
-5. Temporary passwords are placed in session flash data and then cleared while the system users view renders, but the list view does not currently display or provide a one-time presentation flow.
-
-### Routing and pages
-
-1. The router supports exact paths only; all route links and redirects must remain aligned with exact registered paths.
-2. The system sidebar includes an application-oversight link to a route that currently throws an invalid method/runtime defect.
-3. Disabled and incomplete navigation links are rendered as non-links, but several reviewer, administrator, system-administrator, and student features remain explicitly unavailable.
-
-### Authentication and account management
-
-1. Registration does not support a username, while migration 08 makes usernames available and login accepts both identity types.
-2. Account creation is restricted to reviewer and administrator roles, which is appropriate unless account creation policy changes; ordinary forms do not permit system-admin creation.
-3. The temporary-password and forced-password-change flow is implemented, but one-time presentation should be reviewed for consistency and browser-session behavior.
-
-## Database and migration findings
-
-- The migration runner is safe-oriented: it refuses existing databases without migration history, validates contiguous migration filenames and checksums, acquires a named lock, and marks migrations failed instead of silently rerunning them.
-- No `.env` database configuration exists in the working environment.
-- No database service or client is currently available, so migration execution and schema-backed testing remain pending.
-- Migration 08 adds optional usernames and forced-password-change state to the `users` table.
-- Migration 08 also adds a unique username constraint. Existing applications must provide or safely populate usernames before uniqueness assumptions are considered complete.
-- Migration 07 adds geographic constraints and stage-level reviewer assignments. These changes should be validated against the actual database server and existing data before execution.
-- Migration 07 was corrected and verified against MariaDB 10.11.14 in Codespaces. Existing databases that previously failed or partially attempted migration 07 require a reviewed schema check before retrying; do not delete migration history or bypass the runner.
-- Migrations must not be applied automatically to an existing database. The exact migration runner and backup procedure are already documented in `database/README.md`.
-- Seeded accounts are intentionally inactive and contain placeholder password hashes.
-
-## UI and accessibility findings
-
-- The shared dashboard CSS currently uses green variables and comments that describe a green theme; this conflicts with the required established purple, white, and gold identity.
-- The shared sidebar does contain desktop collapse and mobile drawer behavior and persists desktop state in browser local storage.
-- The sidebar markup requires repair around the account menu: the account menu opening markup is conditional but its closing markup appears to end the PHP condition before the menu links and closing container.
-- The sidebar mobile override at 760px appears to conflict with the base fixed-sidebar styling and should be browser-tested as a shared layout rather than page-specific.
-- Many tables are wrapped for horizontal overflow, but all workflow pages still need responsive browser verification.
-- Several sidebar features are intentionally disabled. They should remain visibly unavailable instead of presenting fabricated behavior.
-
-## Security findings
-
-Positive controls observed:
-
-- PDO prepared statements are used in the database access reviewed
-- CSRF tokens protect POST workflows
-- Passwords use `password_hash()` and `password_verify()`
-- Sessions use strict mode, cookie-only sessions, HttpOnly cookies, Lax SameSite, and Secure cookies over HTTPS
-- Session IDs are regenerated after login
-- Private application documents are stored outside public document root
-- Owner and assignment checks are present in student and reviewer workflows
-
-Audit items requiring implementation or verification:
-
-- Confirm all route handlers enforce active-account and role checks server-side
-- Confirm every direct-object route validates ownership or assignment
-- Confirm private-file path handling prevents traversal and verifies stored metadata
-- Confirm every POST route validates CSRF
-- Confirm audit details and actor/target values are complete
-- Add failed-login monitoring only if it can be implemented without fake or unreliable events
-- Run browser-level and database-level security tests inside Codespaces
-
-## Missing or incomplete features
-
-- System-administrator individual account details view
-- System-administrator application oversight view
-- Complete system user search/filter/create/reset/detail UI
-- Required-document editing remains constrained to database/setup configuration
-- Programme budget and eligibility editing UI
-- Student correction/resubmission workflow
-- Notifications, appeals, support, and role-permission matrices
-- Profile editing UI for non-student accounts
-- Multi-reviewer consensus
-- Actual notifications and failed-login event streams
-
-## Testing gaps
-
-- No MariaDB/MySQL service is available yet in this Codespaces environment
-- `.env` was not committed; verification used a disposable local test configuration
-- PHP CLI lacks `pdo_mysql`, so database-backed migration and route execution could not complete in the final verification pass
-- No browser test runner or browser is currently part of the existing project
-- No route-level automated tests exist
-- No automated tests exist for CSRF, authorization, direct-object access, upload restrictions, or migrations
-- PHP syntax checks are the only technical validation completed during this audit
-- Database-backed workflow testing for student, reviewer, and administrator roles remains to be added and run
-- Browser-level sidebar and responsive-layout testing remains to be performed
-
-## Recommended implementation order
-
-1. Repair confirmed critical runtime defects:
-   - Add `SystemAdminController::applicationOversight()`
-   - Add the missing account-details view
-   - Fix system-admin audit recording and one-time password presentation
-   - Repair account-menu/sidebar markup
-   Status: completed in the audited implementation changes.
-2. Install a compatible MariaDB service inside Codespaces and create an isolated test database from `.env.example`.
-3. Review migration 08 and the numbered migrations against the test database without touching production or real data.
-4. Add database-backed route, authorization, and upload tests.
-5. Complete system-administrator user-management UI and account-management flows.
-6. Complete administrator programme and period management.
-7. Complete student correction/resubmission and remaining constrained workflows.
-8. Fix shared sidebar and purple/white/gold theme defects across all pages.
-9. Finish security review and browser testing.
-10. Update documentation and preserve final verification records.
+See the README's **Local XAMPP handover** section and `database/README.md` for
+the exact database setup, migration, seed and first-system-administrator steps.
+Never apply migrations to an important existing database without a verified
+backup and migration-history review.

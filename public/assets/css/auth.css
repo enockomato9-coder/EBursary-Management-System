@@ -1,0 +1,131 @@
+.auth-page {
+    display: grid;
+    place-items: center;
+    padding: 32px 16px;
+    background:
+        radial-gradient(ellipse at 12% 8%, rgb(242 184 75 / 15%), transparent 34rem),
+        linear-gradient(145deg, #F7F5FA, #FFFFFF 55%, #F1EBFA);
+}
+
+.auth-page > .container {
+    width: min(100%, 520px);
+}
+
+.auth-page .row {
+    display: flex;
+    justify-content: center;
+}
+
+.auth-page [class*="col-"] {
+    width: 100%;
+}
+
+.auth-page .card {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--paper);
+    box-shadow: 0 18px 55px rgb(58 29 93 / 12%);
+}
+
+.auth-page .card-body {
+    padding: clamp(24px, 6vw, 40px);
+}
+
+.auth-page h2 {
+    margin: 0 0 8px;
+    color: var(--navy);
+    font-size: clamp(1.7rem, 5vw, 2rem);
+    line-height: 1.2;
+}
+
+.auth-page .text-muted {
+    color: var(--muted);
+}
+
+.auth-page .mb-4 {
+    margin-bottom: 24px;
+}
+
+.auth-page .mb-3 {
+    margin-bottom: 18px;
+}
+
+.auth-page .form-label {
+    display: block;
+    margin-bottom: 7px;
+    color: var(--ink);
+    font-weight: 650;
+}
+
+.auth-page .form-control {
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: #fff;
+    color: var(--ink);
+}
+
+.auth-page .form-control:focus {
+    outline: 3px solid rgb(108 63 180 / 18%);
+    border-color: #6C3FB4;
+}
+
+.auth-page .btn {
+    min-height: 46px;
+    padding: 10px 16px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.auth-page .w-100 {
+    width: 100%;
+}
+
+.auth-page .alert {
+    margin: 0 0 16px;
+    padding: 11px 13px;
+    border: 1px solid #E4DDED;
+    border-radius: 9px;
+    background: #F7F5FA;
+    color: #3A1D5D;
+}
+
+.auth-page .alert-danger {
+    border-color: #F0C9D0;
+    background: #FCEBED;
+    color: #A52F45;
+}
+
+.auth-page .alert-success {
+    border-color: #B7D9C6;
+    background: #E5F5ED;
+    color: #1B7448;
+}
+
+.auth-page .text-center {
+    margin: 22px 0 0;
+    text-align: center;
+    color: var(--muted);
+}
+
+.auth-page a {
+    color: var(--navy-light);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+@media (max-width: 480px) {
+    .auth-page {
+        padding: 18px 12px;
+    }
+
+    .auth-page .card-body {
+        padding: 24px 20px;
+    }
+}

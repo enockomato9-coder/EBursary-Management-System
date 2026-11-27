@@ -7,6 +7,7 @@ namespace App\Controllers;
 use PDO;
 use RuntimeException;
 use Throwable;
+use App\Support\Notifications;
 
 final class ReviewController
 {
@@ -212,6 +213,12 @@ final class ReviewController
                 'changed_by' => $user['id'],
                 'remarks' => $comments,
             ]);
+            Notifications::create(
+                $this->db,
+                (int) $application['student_id'],
+                'Application review updated',
+                'A reviewer has recorded an update on your application. Sign in to view the current status.'
+            );
 
             $audit = $this->db->prepare(
                 "INSERT INTO audit_logs
@@ -472,7 +479,7 @@ final class ReviewController
     private function findCurrentStage(int $applicationId, int $reviewerId): ?array
     {
         $statement = $this->db->prepare(
-            "SELECT a.id, a.status, ws.id AS workflow_stage_id
+            "SELECT a.id, a.student_id, a.status, ws.id AS workflow_stage_id
              FROM applications a
              INNER JOIN application_periods ap ON ap.id = a.period_id
              INNER JOIN bursary_programmes bp ON bp.id = ap.programme_id

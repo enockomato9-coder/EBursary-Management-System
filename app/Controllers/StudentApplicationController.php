@@ -7,6 +7,7 @@ namespace App\Controllers;
 use PDO;
 use RuntimeException;
 use Throwable;
+use App\Support\Notifications;
 
 final class StudentApplicationController
 {
@@ -209,6 +210,12 @@ final class StudentApplicationController
                     45
                 ),
             ]);
+            Notifications::create(
+                $this->db,
+                $studentId,
+                'Application submitted',
+                'Your application has been submitted and is ready for review.'
+            );
 
             $this->db->commit();
             header('Location: /applications/show?id=' . $applicationId, true, 303);

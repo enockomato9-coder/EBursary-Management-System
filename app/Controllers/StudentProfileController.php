@@ -21,7 +21,7 @@ final class StudentProfileController
         $user = $this->requireStudent();
         $errors = [];
         $old = $this->loadProfile((int) $user['id']);
-        $this->loadLocations($counties, $constituencies, $wards);
+        [$counties, $constituencies, $wards] = $this->loadLocations();
         $csrfToken = $this->csrfToken();
 
         require dirname(__DIR__) . '/Views/profile/edit.php';
@@ -169,7 +169,7 @@ final class StudentProfileController
         }
 
         http_response_code(422);
-        $this->loadLocations($counties, $constituencies, $wards);
+        [$counties, $constituencies, $wards] = $this->loadLocations();
         $csrfToken = $this->csrfToken();
         require dirname(__DIR__) . '/Views/profile/edit.php';
     }
@@ -215,11 +215,8 @@ final class StudentProfileController
         return $profile;
     }
 
-    private function loadLocations(
-        array &$counties,
-        array &$constituencies,
-        array &$wards
-    ): void {
+    private function loadLocations(): array
+    {
         $counties = $this->db->query(
             'SELECT id, name FROM counties ORDER BY name'
         )->fetchAll(PDO::FETCH_ASSOC);
@@ -229,6 +226,8 @@ final class StudentProfileController
         $wards = $this->db->query(
             'SELECT id, constituency_id, name FROM wards ORDER BY name'
         )->fetchAll(PDO::FETCH_ASSOC);
+
+        return [$counties, $constituencies, $wards];
     }
 
     private function locationExists(

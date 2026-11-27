@@ -11,8 +11,8 @@ EPay is an academic demonstration prototype for digitizing bursary applications 
 - Student profile/location editing and location-matched bursary programme browsing.
 - Student application submission, programme-required document uploads, status history and owner-only document downloads.
 - Reviewer assignment-scoped queues, stage reviews, comments and recommendations.
-- Administrator application decisions, reviewer assignments, allocation records and database-backed reports.
-- Administrator bursary programme, application-period, eligibility, geographic-scope and budget configuration.
+- In-app notifications for application submissions, reviews, decisions and allocations, with owner-scoped read state.
+- Administrator programme, period, eligibility, required-document, geographic-scope and budget configuration, as well as application decisions, reviewer assignments, allocations and reports.
 - System administrator user/role updates, non-secret settings and audit/security activity views.
 
 Application documents are stored under `storage/private/uploads/`, outside the public document root. The application does not transfer money.
@@ -25,31 +25,50 @@ Application documents are stored under `storage/private/uploads/`, outside the p
 
 1. Copy `.env.example` to `.env` and set the local database host, port, name, username and password. Never commit `.env`.
 2. Read the [database setup guide](./database/README.md). Do not apply migrations to an existing database until its history is checked and backed up. EPay does not start, stop, reset or reconfigure database services.
-3. Configure the web server document root as `public/`.
+3. Configure the web server document root as `public/`. Apache deployments need `mod_rewrite` and `AllowOverride All`; [`public/.htaccess`](./public/.htaccess) forwards application routes to the front controller.
 4. From the project root, run `php -S 127.0.0.1:8000 -t public` and open `http://127.0.0.1:8000`.
 
 The database migration runner and fictional sample data are separate operations. Seeded demo accounts are inactive and have no usable passwords.
+
+## Local XAMPP handover
+
+1. Install XAMPP with PHP 8.2+ and MariaDB/MySQL. In the XAMPP Control Panel, start Apache and MySQL yourself.
+2. Confirm `C:\xampp\php\php.exe -m` lists `PDO`, `pdo_mysql`, and `fileinfo`. If missing, enable the matching extensions in XAMPP's `php.ini` and restart Apache.
+3. In phpMyAdmin, execute `database/00_database.sql` to create the `epay_management` database with `utf8mb4`. Create a dedicated database user and grant it access to this database; avoid relying on an empty root password.
+4. Copy `.env.example` to `.env` and set `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, and `DB_PASSWORD` for that database. Keep `.env` private and untracked.
+5. From the project root, run `C:\xampp\php\php.exe database\migrate.php --dry-run`, review the output, then run `C:\xampp\php\php.exe database\migrate.php`.
+6. With the database selected in phpMyAdmin, import `database/seed_demo.sql` for fictional examples. Seed accounts are inactive and have no usable passwords.
+7. For a fresh academic database, register the intended local system-administrator account. Have an authorized database administrator promote only that account, for example:
+
+   ```sql
+   UPDATE users
+   SET role = 'system_admin', is_active = 1
+   WHERE email = 'your-local-admin@example.test';
+   ```
+
+   Replace the placeholder with that local account's email. Do not promote shared or real users. The application intentionally has no default privileged credentials.
+8. Configure Apache's document root to the repository's `public/` directory, enable `mod_rewrite`, and allow `.htaccess` overrides. Alternatively, run `C:\xampp\php\php.exe -S 127.0.0.1:8000 -t public` from the project root. Open `http://127.0.0.1:8000/login`.
+9. As system administrator, create/activate reviewer and administrator accounts. As administrator, create a programme and application period at `/admin/programmes`, configure required documents, then assign a reviewer at `/admin/reviewers`.
 
 ## Codespaces verification
 
 EPay can be developed and tested in GitHub Codespaces with the same native PHP stack:
 
-1. Install the PHP MySQL extension and MariaDB only in the disposable Codespace environment.
+1. Confirm `php -m` lists both `PDO` and `pdo_mysql`; install/enable the PHP 8.3 MySQL extension only in the disposable Codespace environment if needed.
 2. Copy `.env.example` to `.env` and set a dedicated test database, user, and password. Never point this test environment at production or personal data.
 3. Create and use a test database with `utf8mb4` so migrations can be validated safely.
-4. Run `php -d extension=/usr/lib/php/20230831/pdo_mysql.so database/migrate.php --dry-run`.
+4. Run `php database/migrate.php --dry-run`.
 5. Run migrations only against the reviewed disposable database.
-6. Start the application with `php -d extension=/usr/lib/php/20230831/pdo_mysql.so -S 0.0.0.0:8000 -t public`.
+6. Start the application with `php -S 0.0.0.0:8000 -t public` and forward port 8000. If `/login` returns 404, confirm the PHP server is running with `public/` as its document root; an external private Codespaces URL may also require GitHub sign-in.
 
-The first PHP 8.3/MariaDB 10.11 Codespaces verification applied migrations 01 through 08 successfully and loaded only fictional seed data. Database-backed student/reviewer/administrator workflow testing and browser automation should continue through the same disposable environment.
+The final verification applied migrations 01 through 09 to a fresh disposable MariaDB 10.11 database, loaded fictional seed data, and ran database-backed HTTP workflows. See [the project audit](./docs/PROJECT_AUDIT.md) for precise results and remaining limits.
 
 ## Getting a local demonstration ready
 
-1. Register a student account, sign in, and set its county and (for NG-CDF programmes) constituency under **My Profile**.
-2. An authorized local database administrator must ensure there is at least one active system administrator account. For a fresh academic database only, register your own account, then promote that account using phpMyAdmin or an equivalent trusted database tool; do not promote a shared or real user's account. The application does not create an initial privileged account or provide a default password.
-3. Use the existing schema/sample records or a reviewed, authorized database setup to provide an active programme, a current application period, its required documents, and reviewer workflow stages. Programme and application-period management screens are not implemented yet.
-4. As system administrator, activate and assign a reviewer role. As administrator, assign one active reviewer to each reviewer workflow stage.
-5. Test the student submission, reviewer recommendation, administrator decision and allocation-record steps described below.
+1. Complete the XAMPP setup above and ensure there is at least one active system administrator account.
+2. As system administrator, create or activate reviewer and administrator accounts.
+3. As administrator, configure a programme, period, eligibility, budget and required documents at `/admin/programmes`; assign an active reviewer to each reviewer workflow stage.
+4. Register a student, update its county/constituency under **My Profile**, submit an application with fictional documents, then test review, decision, allocation-record and in-app notification steps.
 
 ## Routes
 
@@ -59,9 +78,11 @@ The first PHP 8.3/MariaDB 10.11 Codespaces verification applied migrations 01 th
 | Student | `/profile` | Update education and location details |
 | Student | `/applications` | View submitted applications and status |
 | Student | `/applications/new?period_id=ID` | Submit an application and required files |
+| All active roles | `/notifications` | View in-app notifications and mark them read |
 | Reviewer | `/review/assigned` | View applications at assigned workflow stages |
 | Reviewer | `/review/history` | View completed reviews |
 | Administrator | `/admin/applications` | Record approve/reject decisions for verified/recommended applications |
+| Administrator | `/admin/programmes` | Manage programmes, periods, budgets, eligibility and document requirements |
 | Administrator | `/admin/reviewers` | Assign or deactivate a reviewer per workflow stage |
 | Administrator | `/admin/allocations` | Record allocations for approved applications (no transfer) |
 | Administrator | `/admin/reports` | View database-backed application counts |
@@ -81,16 +102,16 @@ Use only fictional/local accounts and documents.
 5. **Administrator:** In `/admin/applications`, approve or reject only a verified/recommended application. Record an allocation only for an approved application and confirm it cannot exceed the requested amount. This writes an administrative record only.
 6. **System administrator:** Update another account's role/state, inspect audit activity, and edit an existing non-secret setting. Confirm self-role changes and disabling the last active system administrator are rejected.
 
-PHP syntax checks can be run with `C:\xampp\php\php.exe -l <file>`. Route/database behavior must be checked against a correctly configured local MariaDB instance; this work did not connect to or change a database.
+PHP syntax checks can be run with `C:\xampp\php\php.exe -l <file>`. For local browser verification, use a fresh fictional account set and the dedicated database above.
 
 ## Incomplete or constrained features
 
-- Programme editing after creation and required-document editing are not implemented; create programmes and periods through `/admin/programmes`, seed or otherwise configure the remaining metadata through an authorized setup process.
+- Student draft autosave and correction/resubmission for `incomplete` or `returned` applications are not implemented.
 - A reviewer stage is configured for one active reviewer. Multi-reviewer consensus is not implemented.
-- Student correction/resubmission for `incomplete` or `returned` applications is not implemented.
 - Failed-login event monitoring is not instrumented; the Security Activity page displays existing audit events only.
-- Notifications, appeals, support, role-permission matrices, and profile editing for non-students are not implemented.
-- No authenticated routes or browser/database integration tests were run in this environment.
+- Appeals, support, email/push notification delivery, role-permission matrices and non-student profile editing are not implemented.
+- Administrator accounts have role-wide access; county/constituency-scoped administrator assignments are not in the current schema.
+- Browser automation was not available in the Codespaces environment; see the audit for database and HTTP test results.
 
 ## Project structure
 

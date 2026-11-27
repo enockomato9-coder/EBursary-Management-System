@@ -47,6 +47,7 @@ The seed creates programmes, periods, workflow stages, reviewer assignments, doc
 
 ## Schema and security notes
 
+- Migration 09 adds optional programme-level and period-level budgets. Programme, period, eligibility and required-document configuration is available to authorized administrators through `/admin/programmes`.
 - Application-period availability is derived from its opening and closing dates rather than stored as a second, potentially stale status.
 - Workflow stages are the canonical workflow definition; the former JSON workflow configuration and free-text review stage duplicate have been removed.
 - Applications reference student profiles, and composite location constraints prevent a student's county, constituency, and ward from disagreeing.

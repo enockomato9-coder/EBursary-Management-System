@@ -11,10 +11,10 @@ $csrfToken = $csrfToken ?? '';
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Student Registration | EPay</title>
-    <link rel="stylesheet" href="/assets/vendor/bootstrap/bootstrap.min.css">
     <link rel="stylesheet" href="/assets/css/app.css">
+    <link rel="stylesheet" href="/assets/css/auth.css">
 </head>
-<body>
+<body class="auth-page">
 
 <main class="container py-5">
     <div class="row justify-content-center">

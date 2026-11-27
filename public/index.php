@@ -13,6 +13,7 @@ use App\Controllers\StudentProfileController;
 use App\Controllers\ReviewController;
 use App\Controllers\AdministratorController;
 use App\Controllers\SystemAdminController;
+use App\Controllers\NotificationController;
 
 try {
     require dirname(__DIR__) . '/app/bootstrap.php';
@@ -240,6 +241,9 @@ try {
     $router->post('/admin/programmes/period/save', static function () use ($dispatchAdministrator): void {
         $dispatchAdministrator('savePeriod');
     });
+    $router->post('/admin/programmes/requirements/save', static function () use ($dispatchAdministrator): void {
+        $dispatchAdministrator('saveDocumentRequirement');
+    });
     $router->post('/admin/applications/decision', static function () use ($dispatchAdministrator): void {
         $dispatchAdministrator('decideApplication');
     });
@@ -312,6 +316,26 @@ try {
     // Logout route.
     $router->post('/logout', static function () use ($dispatchAuth): void {
         $dispatchAuth('logout');
+    });
+
+    $notifications = null;
+    $dispatchNotifications = static function (string $action) use (
+        &$notifications,
+        $config
+    ): void {
+        if ($notifications === null) {
+            $notifications = new NotificationController(
+                Connection::getInstance($config['database'])
+            );
+        }
+
+        $notifications->{$action}();
+    };
+    $router->get('/notifications', static function () use ($dispatchNotifications): void {
+        $dispatchNotifications('index');
+    });
+    $router->post('/notifications/read', static function () use ($dispatchNotifications): void {
+        $dispatchNotifications('markRead');
     });
 
     $requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);

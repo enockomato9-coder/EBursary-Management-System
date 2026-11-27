@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use PDO;
+use PDOException;
 use RuntimeException;
 use Throwable;
+use App\Support\Notifications;
 
 final class AdministratorController
 {
@@ -46,6 +48,15 @@ final class AdministratorController
              INNER JOIN bursary_programmes bp ON bp.id = ap.programme_id
              ORDER BY ap.opening_date DESC, ap.period_name'
         )->fetchAll(PDO::FETCH_ASSOC);
+        $requirements = $this->db->query(
+            'SELECT prd.id, prd.programme_id, prd.document_name,
+                    prd.description, prd.is_mandatory,
+                    prd.allowed_formats, prd.max_size_mb,
+                    bp.name AS programme_name
+             FROM programme_required_documents prd
+             INNER JOIN bursary_programmes bp ON bp.id = prd.programme_id
+             ORDER BY bp.name, prd.document_name'
+        )->fetchAll(PDO::FETCH_ASSOC);
         $csrfToken = $this->csrfToken();
 
         require dirname(__DIR__) . '/Views/administrator/programmes.php';
@@ -66,12 +77,13 @@ final class AdministratorController
         $description = trim((string) ($_POST['description'] ?? ''));
         $eligibility = trim((string) ($_POST['eligibility_criteria'] ?? ''));
         $budget = trim((string) ($_POST['budget_amount'] ?? ''));
-        $active = ($_POST['is_active'] ?? '') === '1' ? 1 : 0;
+        $activeInput = $_POST['is_active'] ?? '';
 
         if (
             $name === '' ||
             strlen($name) > 200 ||
             !in_array($type, ['county', 'ng_cdf'], true) ||
+            !in_array($activeInput, ['0', '1'], true) ||
             strlen($description) > 5000 ||
             strlen($eligibility) > 5000 ||
             ($budget !== '' && (
@@ -106,17 +118,22 @@ final class AdministratorController
             exit('The selected jurisdiction is unavailable.');
         }
 
+        $rawProgrammeId = $_POST['programme_id'] ?? '';
+        $programmeId = is_string($rawProgrammeId) && $rawProgrammeId !== ''
+            ? filter_var($rawProgrammeId, FILTER_VALIDATE_INT)
+            : null;
+        $isUpdate = $programmeId !== null;
+        if (
+            !is_string($rawProgrammeId) ||
+            ($isUpdate && ($programmeId === false || $programmeId < 1))
+        ) {
+            http_response_code(422);
+            exit('Choose a valid programme to update.');
+        }
+
         try {
             $this->db->beginTransaction();
-            $insert = $this->db->prepare(
-                'INSERT INTO bursary_programmes
-                    (name, programme_type, description, county_id, constituency_id,
-                     eligibility_criteria, budget_amount, is_active, created_by)
-                 VALUES
-                    (:name, :type, :description, :county_id, :constituency_id,
-                     :eligibility, :budget, :active, :created_by)'
-            );
-            $insert->execute([
+            $parameters = [
                 'name' => $name,
                 'type' => $type,
                 'description' => $description !== '' ? $description : null,
@@ -124,11 +141,75 @@ final class AdministratorController
                 'constituency_id' => $type === 'ng_cdf' ? $scopeId : null,
                 'eligibility' => $eligibility !== '' ? $eligibility : null,
                 'budget' => $budget !== '' ? $budget : null,
-                'active' => $active,
-                'created_by' => $user['id'],
-            ]);
-            $programmeId = (int) $this->db->lastInsertId();
-            $this->recordAudit((int) $user['id'], 'bursary_programme_created', $programmeId);
+                'active' => (int) $activeInput,
+            ];
+            if ($programmeId) {
+                $existing = $this->db->prepare(
+                    'SELECT programme_type, county_id, constituency_id
+                     FROM bursary_programmes WHERE id = :id FOR UPDATE'
+                );
+                $existing->execute(['id' => $programmeId]);
+                $current = $existing->fetch(PDO::FETCH_ASSOC);
+                if (!$current) {
+                    $this->db->rollBack();
+                    http_response_code(404);
+                    exit('Bursary programme not found.');
+                }
+                $applications = $this->db->prepare(
+                    'SELECT COUNT(*) FROM applications a
+                     INNER JOIN application_periods ap ON ap.id = a.period_id
+                     WHERE ap.programme_id = :programme_id'
+                );
+                $applications->execute(['programme_id' => $programmeId]);
+                $hasApplications = (int) $applications->fetchColumn() > 0;
+                if (
+                    $hasApplications &&
+                    (
+                        $current['programme_type'] !== $type ||
+                        (int) ($current['county_id'] ?? 0) !==
+                            (int) ($type === 'county' ? $scopeId : 0) ||
+                        (int) ($current['constituency_id'] ?? 0) !==
+                            (int) ($type === 'ng_cdf' ? $scopeId : 0)
+                    )
+                ) {
+                    $this->db->rollBack();
+                    http_response_code(409);
+                    exit('A programme with applications cannot change its type or geographic scope.');
+                }
+                $parameters['id'] = $programmeId;
+                $update = $this->db->prepare(
+                    'UPDATE bursary_programmes
+                     SET name = :name, programme_type = :type,
+                         description = :description, county_id = :county_id,
+                         constituency_id = :constituency_id,
+                         eligibility_criteria = :eligibility,
+                         budget_amount = :budget, is_active = :active
+                     WHERE id = :id'
+                );
+                $update->execute($parameters);
+                $this->recordAudit(
+                    (int) $user['id'],
+                    'bursary_programme_updated',
+                    $programmeId
+                );
+            } else {
+                $parameters['created_by'] = $user['id'];
+                $insert = $this->db->prepare(
+                    'INSERT INTO bursary_programmes
+                        (name, programme_type, description, county_id, constituency_id,
+                         eligibility_criteria, budget_amount, is_active, created_by)
+                     VALUES
+                        (:name, :type, :description, :county_id, :constituency_id,
+                         :eligibility, :budget, :active, :created_by)'
+                );
+                $insert->execute($parameters);
+                $programmeId = (int) $this->db->lastInsertId();
+                $this->recordAudit(
+                    (int) $user['id'],
+                    'bursary_programme_created',
+                    $programmeId
+                );
+            }
             $this->db->commit();
         } catch (Throwable $exception) {
             if ($this->db->inTransaction()) {
@@ -143,7 +224,12 @@ final class AdministratorController
             exit('The bursary programme could not be created.');
         }
 
-        header('Location: /admin/programmes?created=1', true, 303);
+        header(
+            'Location: /admin/programmes?' .
+                ($isUpdate ? 'updated=1' : 'created=1'),
+            true,
+            303
+        );
         exit;
     }
 
@@ -160,16 +246,21 @@ final class AdministratorController
         $opening = trim((string) ($_POST['opening_date'] ?? ''));
         $closing = trim((string) ($_POST['closing_date'] ?? ''));
         $budget = trim((string) ($_POST['period_budget'] ?? ''));
+        $rawPeriodId = $_POST['period_id'] ?? '';
+        $periodId = is_string($rawPeriodId) && $rawPeriodId !== ''
+            ? filter_var($rawPeriodId, FILTER_VALIDATE_INT)
+            : null;
+        $isUpdate = $periodId !== null;
 
         if (
             !$programmeId ||
             $programmeId < 1 ||
+            !is_string($rawPeriodId) ||
+            ($isUpdate && ($periodId === false || $periodId < 1)) ||
             $periodName === '' ||
             strlen($periodName) > 150 ||
-            !preg_match('/^\d{4}-\d{2}-\d{2}$/', $opening) ||
-            !preg_match('/^\d{4}-\d{2}-\d{2}$/', $closing) ||
-            strtotime($opening) === false ||
-            strtotime($closing) === false ||
+            !$this->isValidDate($opening) ||
+            !$this->isValidDate($closing) ||
             $closing < $opening ||
             ($budget !== '' && (
                 !preg_match('/^\d{1,12}(?:\.\d{1,2})?$/', $budget) ||
@@ -181,35 +272,92 @@ final class AdministratorController
         }
 
         $programme = $this->db->prepare(
-            'SELECT id FROM bursary_programmes WHERE id = :id AND is_active = 1'
+            'SELECT id, is_active FROM bursary_programmes WHERE id = :id'
         );
         $programme->execute(['id' => $programmeId]);
-        if (!$programme->fetchColumn()) {
+        $selectedProgramme = $programme->fetch(PDO::FETCH_ASSOC);
+        if (
+            !$selectedProgramme ||
+            (!$isUpdate && !(bool) $selectedProgramme['is_active'])
+        ) {
             http_response_code(422);
             exit('The selected programme is unavailable.');
         }
 
         try {
-            $insert = $this->db->prepare(
-                'INSERT INTO application_periods
-                    (programme_id, period_name, opening_date, closing_date, period_budget)
-                 VALUES
-                    (:programme_id, :period_name, :opening_date, :closing_date, :period_budget)'
-            );
-            $insert->execute([
+            $this->db->beginTransaction();
+            $parameters = [
                 'programme_id' => $programmeId,
                 'period_name' => $periodName,
                 'opening_date' => $opening,
                 'closing_date' => $closing,
                 'period_budget' => $budget !== '' ? $budget : null,
-            ]);
+            ];
+            if ($isUpdate) {
+                $existing = $this->db->prepare(
+                    'SELECT programme_id FROM application_periods
+                     WHERE id = :id FOR UPDATE'
+                );
+                $existing->execute(['id' => $periodId]);
+                $currentProgrammeId = $existing->fetchColumn();
+                if ($currentProgrammeId === false) {
+                    $this->db->rollBack();
+                    http_response_code(404);
+                    exit('Application period not found.');
+                }
+                if (
+                    !(bool) $selectedProgramme['is_active'] &&
+                    (int) $currentProgrammeId !== $programmeId
+                ) {
+                    $this->db->rollBack();
+                    http_response_code(422);
+                    exit('A new period must use an active programme.');
+                }
+                $applications = $this->db->prepare(
+                    'SELECT COUNT(*) FROM applications WHERE period_id = :period_id'
+                );
+                $applications->execute(['period_id' => $periodId]);
+                if (
+                    (int) $applications->fetchColumn() > 0 &&
+                    (int) $currentProgrammeId !== $programmeId
+                ) {
+                    $this->db->rollBack();
+                    http_response_code(409);
+                    exit('An application period with applications cannot change programmes.');
+                }
+                $parameters['id'] = $periodId;
+                $update = $this->db->prepare(
+                    'UPDATE application_periods
+                     SET programme_id = :programme_id, period_name = :period_name,
+                         opening_date = :opening_date, closing_date = :closing_date,
+                         period_budget = :period_budget
+                     WHERE id = :id'
+                );
+                $update->execute($parameters);
+                $savedPeriodId = $periodId;
+                $auditAction = 'application_period_updated';
+            } else {
+                $insert = $this->db->prepare(
+                    'INSERT INTO application_periods
+                        (programme_id, period_name, opening_date, closing_date, period_budget)
+                     VALUES
+                        (:programme_id, :period_name, :opening_date, :closing_date, :period_budget)'
+                );
+                $insert->execute($parameters);
+                $savedPeriodId = (int) $this->db->lastInsertId();
+                $auditAction = 'application_period_created';
+            }
             $this->recordAudit(
                 (int) $user['id'],
-                'application_period_created',
-                (int) $this->db->lastInsertId(),
+                $auditAction,
+                $savedPeriodId,
                 'application_period'
             );
+            $this->db->commit();
         } catch (Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
             if ($exception instanceof PDOException && $exception->getCode() === '23000') {
                 http_response_code(409);
                 exit('That period name already exists for the selected programme.');
@@ -219,7 +367,149 @@ final class AdministratorController
             exit('The application period could not be created.');
         }
 
-        header('Location: /admin/programmes?period_created=1', true, 303);
+        header(
+            'Location: /admin/programmes?' .
+                ($isUpdate ? 'period_updated=1' : 'period_created=1'),
+            true,
+            303
+        );
+        exit;
+    }
+
+    public function saveDocumentRequirement(): void
+    {
+        $user = $this->requireAdministrator();
+        if (!$this->isPost() || !$this->verifyCsrf()) {
+            http_response_code(419);
+            exit('Your session expired. Reload the page and try again.');
+        }
+
+        $programmeId = filter_var($_POST['programme_id'] ?? null, FILTER_VALIDATE_INT);
+        $rawRequirementId = $_POST['requirement_id'] ?? '';
+        $requirementId = is_string($rawRequirementId) && $rawRequirementId !== ''
+            ? filter_var($rawRequirementId, FILTER_VALIDATE_INT)
+            : null;
+        $isUpdate = $requirementId !== null;
+        $name = trim((string) ($_POST['document_name'] ?? ''));
+        $description = trim((string) ($_POST['description'] ?? ''));
+        $formats = strtolower(trim((string) ($_POST['allowed_formats'] ?? '')));
+        $mandatoryInput = $_POST['is_mandatory'] ?? '';
+        $maxSize = filter_var($_POST['max_size_mb'] ?? null, FILTER_VALIDATE_INT);
+        $allowedFormats = ['pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx', 'txt'];
+        $formatsList = array_values(array_unique(array_filter(
+            array_map('trim', explode(',', $formats)),
+            static fn (string $format): bool => $format !== ''
+        )));
+
+        if (
+            !$programmeId ||
+            $programmeId < 1 ||
+            !is_string($rawRequirementId) ||
+            ($isUpdate && ($requirementId === false || $requirementId < 1)) ||
+            $name === '' ||
+            strlen($name) > 150 ||
+            strlen($description) > 5000 ||
+            !in_array($mandatoryInput, ['0', '1'], true) ||
+            $maxSize === false ||
+            $maxSize < 1 ||
+            $maxSize > 50 ||
+            $formatsList === [] ||
+            array_diff($formatsList, $allowedFormats) !== []
+        ) {
+            http_response_code(422);
+            exit('Enter valid document requirement details.');
+        }
+
+        $programme = $this->db->prepare(
+            'SELECT id FROM bursary_programmes WHERE id = :id'
+        );
+        $programme->execute(['id' => $programmeId]);
+        if (!$programme->fetchColumn()) {
+            http_response_code(422);
+            exit('The selected programme is unavailable.');
+        }
+
+        try {
+            $this->db->beginTransaction();
+            if ($isUpdate) {
+                $existing = $this->db->prepare(
+                    'SELECT id FROM programme_required_documents
+                     WHERE id = :id AND programme_id = :programme_id FOR UPDATE'
+                );
+                $existing->execute([
+                    'id' => $requirementId,
+                    'programme_id' => $programmeId,
+                ]);
+                if (!$existing->fetchColumn()) {
+                    $this->db->rollBack();
+                    http_response_code(404);
+                    exit('Document requirement not found for this programme.');
+                }
+                $statement = $this->db->prepare(
+                    'UPDATE programme_required_documents
+                     SET document_name = :document_name,
+                         description = :description,
+                         is_mandatory = :is_mandatory,
+                         allowed_formats = :allowed_formats,
+                         max_size_mb = :max_size_mb
+                     WHERE id = :id AND programme_id = :programme_id'
+                );
+                $statement->execute([
+                    'document_name' => $name,
+                    'description' => $description !== '' ? $description : null,
+                    'is_mandatory' => (int) $mandatoryInput,
+                    'allowed_formats' => implode(',', $formatsList),
+                    'max_size_mb' => $maxSize,
+                    'id' => $requirementId,
+                    'programme_id' => $programmeId,
+                ]);
+                $savedId = $requirementId;
+                $action = 'document_requirement_updated';
+            } else {
+                $statement = $this->db->prepare(
+                    'INSERT INTO programme_required_documents
+                        (programme_id, document_name, description, is_mandatory,
+                         allowed_formats, max_size_mb)
+                     VALUES
+                        (:programme_id, :document_name, :description, :is_mandatory,
+                         :allowed_formats, :max_size_mb)'
+                );
+                $statement->execute([
+                    'programme_id' => $programmeId,
+                    'document_name' => $name,
+                    'description' => $description !== '' ? $description : null,
+                    'is_mandatory' => (int) $mandatoryInput,
+                    'allowed_formats' => implode(',', $formatsList),
+                    'max_size_mb' => $maxSize,
+                ]);
+                $savedId = (int) $this->db->lastInsertId();
+                $action = 'document_requirement_created';
+            }
+            $this->recordAudit(
+                (int) $user['id'],
+                $action,
+                $savedId,
+                'document_requirement'
+            );
+            $this->db->commit();
+        } catch (Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            if ($exception instanceof PDOException && $exception->getCode() === '23000') {
+                http_response_code(409);
+                exit('That document name is already configured for this programme.');
+            }
+            error_log('EPay document requirement error: ' . $exception->getMessage());
+            http_response_code(500);
+            exit('The document requirement could not be saved.');
+        }
+
+        header(
+            'Location: /admin/programmes?requirements_updated=1',
+            true,
+            303
+        );
         exit;
     }
 
@@ -264,10 +554,11 @@ final class AdministratorController
         try {
             $this->db->beginTransaction();
             $applicationQuery = $this->db->prepare(
-                'SELECT status FROM applications WHERE id = :id FOR UPDATE'
+                'SELECT status, student_id FROM applications WHERE id = :id FOR UPDATE'
             );
             $applicationQuery->execute(['id' => $applicationId]);
-            $previousStatus = $applicationQuery->fetchColumn();
+            $application = $applicationQuery->fetch(PDO::FETCH_ASSOC);
+            $previousStatus = $application['status'] ?? null;
             if (!in_array($previousStatus, ['verified', 'recommended'], true)) {
                 $this->db->rollBack();
                 http_response_code(409);
@@ -280,6 +571,12 @@ final class AdministratorController
             $update->execute(['status' => $decision, 'id' => $applicationId]);
             $this->recordStatus($applicationId, (string) $previousStatus, $decision, (int) $user['id']);
             $this->recordAudit((int) $user['id'], 'application_' . $decision, $applicationId);
+            Notifications::create(
+                $this->db,
+                (int) $application['student_id'],
+                'Application decision recorded',
+                'Your application has been ' . $decision . '. Sign in to view its status history.'
+            );
             $this->db->commit();
             header('Location: /admin/applications', true, 303);
             exit;
@@ -450,7 +747,8 @@ final class AdministratorController
         try {
             $this->db->beginTransaction();
             $query = $this->db->prepare(
-                'SELECT status, requested_amount FROM applications WHERE id = :id FOR UPDATE'
+                'SELECT status, requested_amount, student_id
+                 FROM applications WHERE id = :id FOR UPDATE'
             );
             $query->execute(['id' => $applicationId]);
             $application = $query->fetch(PDO::FETCH_ASSOC);
@@ -473,6 +771,12 @@ final class AdministratorController
             $update->execute(['amount' => $amount, 'id' => $applicationId]);
             $this->recordStatus($applicationId, 'approved', 'allocated', (int) $user['id']);
             $this->recordAudit((int) $user['id'], 'application_allocated', $applicationId);
+            Notifications::create(
+                $this->db,
+                (int) $application['student_id'],
+                'Allocation record updated',
+                'An administrative allocation record has been added to your application. This record does not represent a payment.'
+            );
             $this->db->commit();
             header('Location: /admin/allocations', true, 303);
             exit;
@@ -573,6 +877,17 @@ final class AdministratorController
         [$whole, $fraction] = array_pad(explode('.', $amount, 2), 2, '');
 
         return (int) $whole * 100 + (int) str_pad($fraction, 2, '0');
+    }
+
+    private function isValidDate(string $date): bool
+    {
+        $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        $errors = \DateTimeImmutable::getLastErrors();
+
+        return $parsed !== false &&
+            $parsed->format('Y-m-d') === $date &&
+            ($errors === false ||
+                ($errors['warning_count'] === 0 && $errors['error_count'] === 0));
     }
 
     private function isPost(): bool

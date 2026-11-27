@@ -12,10 +12,10 @@ $csrfToken = $csrfToken ?? '';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sign In | EPay Management System</title>
 
-    <link rel="stylesheet" href="/assets/vendor/bootstrap/bootstrap.min.css">
     <link rel="stylesheet" href="/assets/css/app.css">
+    <link rel="stylesheet" href="/assets/css/auth.css">
 </head>
-<body>
+<body class="auth-page">
 
 <main class="container py-5">
     <div class="row justify-content-center">
@@ -88,10 +88,6 @@ $csrfToken = $csrfToken ?? '';
                         >
                             Sign In
                         </button>
-                        <p id="demoAdminChordError" class="alert alert-danger mt-3 mb-0" role="alert" tabindex="-1" hidden>
-                            For the local system administrator sign-in, hold Ctrl+Shift while submitting.
-                        </p>
-
                     </form>
 
                     <p class="text-center mt-4 mb-0">
@@ -105,42 +101,6 @@ $csrfToken = $csrfToken ?? '';
         </div>
     </div>
 </main>
-
-<script>
-(() => {
-    const form = document.getElementById('loginForm');
-    const identifier = document.getElementById('identifier');
-    const error = document.getElementById('demoAdminChordError');
-    let chordUsed = false;
-
-    form.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter' && event.ctrlKey && event.shiftKey) {
-            chordUsed = true;
-        }
-    });
-
-    form.addEventListener('click', (event) => {
-        if (event.ctrlKey && event.shiftKey) {
-            chordUsed = true;
-        }
-    });
-
-    form.addEventListener('submit', (event) => {
-        if (
-            identifier.value.trim().toLowerCase() === 'admin' &&
-            !chordUsed &&
-            !(event.ctrlKey && event.shiftKey)
-        ) {
-            event.preventDefault();
-            error.hidden = false;
-            error.focus();
-            return;
-        }
-        error.hidden = true;
-        chordUsed = false;
-    });
-})();
-</script>
 
 </body>
 </html>
