@@ -41,6 +41,21 @@ final class ReviewController
         require dirname(__DIR__) . '/Views/review/assigned.php';
     }
 
+    public function pending(): void
+    {
+        $this->assigned();
+    }
+
+    public function inProgress(): void
+    {
+        $this->assigned();
+    }
+
+    public function completed(): void
+    {
+        $this->history();
+    }
+
     public function show(): void
     {
         $user = $this->requireReviewer();

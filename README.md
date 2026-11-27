@@ -12,6 +12,7 @@ EPay is an academic demonstration prototype for digitizing bursary applications 
 - Student application submission, programme-required document uploads, status history and owner-only document downloads.
 - Reviewer assignment-scoped queues, stage reviews, comments and recommendations.
 - Administrator application decisions, reviewer assignments, allocation records and database-backed reports.
+- Administrator bursary programme, application-period, eligibility, geographic-scope and budget configuration.
 - System administrator user/role updates, non-secret settings and audit/security activity views.
 
 Application documents are stored under `storage/private/uploads/`, outside the public document root. The application does not transfer money.
@@ -84,7 +85,7 @@ PHP syntax checks can be run with `C:\xampp\php\php.exe -l <file>`. Route/databa
 
 ## Incomplete or constrained features
 
-- Creating/editing bursary programmes and application periods is not available in the UI; seed or otherwise configure these records through an authorized setup process.
+- Programme editing after creation and required-document editing are not implemented; create programmes and periods through `/admin/programmes`, seed or otherwise configure the remaining metadata through an authorized setup process.
 - A reviewer stage is configured for one active reviewer. Multi-reviewer consensus is not implemented.
 - Student correction/resubmission for `incomplete` or `returned` applications is not implemented.
 - Failed-login event monitoring is not instrumented; the Security Activity page displays existing audit events only.

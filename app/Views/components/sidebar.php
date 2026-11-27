@@ -85,8 +85,8 @@ $sidebarNavigation = [
     ],
     'administrator' => [
         ['label' => 'Overview', 'href' => '/dashboard', 'icon' => 'home'],
-        ['label' => 'Bursary Programmes', 'disabled' => true, 'icon' => 'book'],
-        ['label' => 'Application Periods', 'disabled' => true, 'icon' => 'calendar'],
+        ['label' => 'Bursary Programmes', 'href' => '/admin/programmes', 'icon' => 'book'],
+        ['label' => 'Application Periods', 'href' => '/admin/programmes', 'icon' => 'calendar'],
         ['label' => 'All Applications', 'href' => '/admin/applications', 'icon' => 'applications'],
         ['label' => 'Application Reviews', 'disabled' => true, 'icon' => 'review'],
         ['label' => 'Reviewer Assignments', 'href' => '/admin/reviewers', 'icon' => 'users'],

@@ -156,7 +156,7 @@ Audit items requiring implementation or verification:
 - System-administrator individual account details view
 - System-administrator application oversight view
 - Complete system user search/filter/create/reset/detail UI
-- Administrator programme and application-period management UI
+- Required-document editing remains constrained to database/setup configuration
 - Programme budget and eligibility editing UI
 - Student correction/resubmission workflow
 - Notifications, appeals, support, and role-permission matrices
@@ -167,7 +167,8 @@ Audit items requiring implementation or verification:
 ## Testing gaps
 
 - No MariaDB/MySQL service is available yet in this Codespaces environment
-- No `.env` or database-backed application run is available
+- `.env` was not committed; verification used a disposable local test configuration
+- PHP CLI lacks `pdo_mysql`, so database-backed migration and route execution could not complete in the final verification pass
 - No browser test runner or browser is currently part of the existing project
 - No route-level automated tests exist
 - No automated tests exist for CSRF, authorization, direct-object access, upload restrictions, or migrations

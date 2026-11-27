@@ -231,6 +231,15 @@ try {
     $router->get('/admin/applications', static function () use ($dispatchAdministrator): void {
         $dispatchAdministrator('applications');
     });
+    $router->get('/admin/programmes', static function () use ($dispatchAdministrator): void {
+        $dispatchAdministrator('programmes');
+    });
+    $router->post('/admin/programmes/save', static function () use ($dispatchAdministrator): void {
+        $dispatchAdministrator('saveProgramme');
+    });
+    $router->post('/admin/programmes/period/save', static function () use ($dispatchAdministrator): void {
+        $dispatchAdministrator('savePeriod');
+    });
     $router->post('/admin/applications/decision', static function () use ($dispatchAdministrator): void {
         $dispatchAdministrator('decideApplication');
     });

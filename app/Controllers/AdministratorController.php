@@ -17,6 +17,212 @@ final class AdministratorController
         }
     }
 
+    public function programmes(): void
+    {
+        $user = $this->requireAdministrator();
+        $counties = $this->db->query(
+            'SELECT id, name FROM counties ORDER BY name'
+        )->fetchAll(PDO::FETCH_ASSOC);
+        $constituencies = $this->db->query(
+            'SELECT co.id, co.name, co.county_id, c.name AS county_name
+             FROM constituencies co
+             INNER JOIN counties c ON c.id = co.county_id
+             ORDER BY c.name, co.name'
+        )->fetchAll(PDO::FETCH_ASSOC);
+        $programmes = $this->db->query(
+            'SELECT bp.id, bp.name, bp.programme_type, bp.description,
+                    bp.eligibility_criteria, bp.budget_amount, bp.is_active,
+                    c.name AS county_name, co.name AS constituency_name
+             FROM bursary_programmes bp
+             LEFT JOIN counties c ON c.id = bp.county_id
+             LEFT JOIN constituencies co ON co.id = bp.constituency_id
+             ORDER BY bp.name'
+        )->fetchAll(PDO::FETCH_ASSOC);
+        $periods = $this->db->query(
+            'SELECT ap.id, ap.programme_id, ap.period_name,
+                    ap.opening_date, ap.closing_date, ap.period_budget,
+                    bp.name AS programme_name
+             FROM application_periods ap
+             INNER JOIN bursary_programmes bp ON bp.id = ap.programme_id
+             ORDER BY ap.opening_date DESC, ap.period_name'
+        )->fetchAll(PDO::FETCH_ASSOC);
+        $csrfToken = $this->csrfToken();
+
+        require dirname(__DIR__) . '/Views/administrator/programmes.php';
+    }
+
+    public function saveProgramme(): void
+    {
+        $user = $this->requireAdministrator();
+        if (!$this->isPost() || !$this->verifyCsrf()) {
+            http_response_code(419);
+            exit('Your session expired. Reload the page and try again.');
+        }
+
+        $name = trim((string) ($_POST['name'] ?? ''));
+        $type = $_POST['programme_type'] ?? '';
+        $countyId = filter_var($_POST['county_id'] ?? null, FILTER_VALIDATE_INT);
+        $constituencyId = filter_var($_POST['constituency_id'] ?? null, FILTER_VALIDATE_INT);
+        $description = trim((string) ($_POST['description'] ?? ''));
+        $eligibility = trim((string) ($_POST['eligibility_criteria'] ?? ''));
+        $budget = trim((string) ($_POST['budget_amount'] ?? ''));
+        $active = ($_POST['is_active'] ?? '') === '1' ? 1 : 0;
+
+        if (
+            $name === '' ||
+            strlen($name) > 200 ||
+            !in_array($type, ['county', 'ng_cdf'], true) ||
+            strlen($description) > 5000 ||
+            strlen($eligibility) > 5000 ||
+            ($budget !== '' && (
+                !preg_match('/^\d{1,12}(?:\.\d{1,2})?$/', $budget) ||
+                (float) $budget <= 0
+            ))
+        ) {
+            http_response_code(422);
+            exit('Enter valid programme details.');
+        }
+
+        $scopeId = null;
+        if ($type === 'county') {
+            $scopeId = $countyId ?: null;
+        } else {
+            $scopeId = $constituencyId ?: null;
+        }
+        if (!$scopeId || $scopeId < 1) {
+            http_response_code(422);
+            exit('Select the geographic jurisdiction for this programme.');
+        }
+
+        if ($type === 'county') {
+            $check = $this->db->prepare('SELECT id FROM counties WHERE id = :id');
+            $check->execute(['id' => $scopeId]);
+        } else {
+            $check = $this->db->prepare('SELECT id FROM constituencies WHERE id = :id');
+            $check->execute(['id' => $scopeId]);
+        }
+        if (!$check->fetchColumn()) {
+            http_response_code(422);
+            exit('The selected jurisdiction is unavailable.');
+        }
+
+        try {
+            $this->db->beginTransaction();
+            $insert = $this->db->prepare(
+                'INSERT INTO bursary_programmes
+                    (name, programme_type, description, county_id, constituency_id,
+                     eligibility_criteria, budget_amount, is_active, created_by)
+                 VALUES
+                    (:name, :type, :description, :county_id, :constituency_id,
+                     :eligibility, :budget, :active, :created_by)'
+            );
+            $insert->execute([
+                'name' => $name,
+                'type' => $type,
+                'description' => $description !== '' ? $description : null,
+                'county_id' => $type === 'county' ? $scopeId : null,
+                'constituency_id' => $type === 'ng_cdf' ? $scopeId : null,
+                'eligibility' => $eligibility !== '' ? $eligibility : null,
+                'budget' => $budget !== '' ? $budget : null,
+                'active' => $active,
+                'created_by' => $user['id'],
+            ]);
+            $programmeId = (int) $this->db->lastInsertId();
+            $this->recordAudit((int) $user['id'], 'bursary_programme_created', $programmeId);
+            $this->db->commit();
+        } catch (Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            if ($exception instanceof PDOException && $exception->getCode() === '23000') {
+                http_response_code(409);
+                exit('A programme with that name and type already exists.');
+            }
+            error_log('EPay programme creation error: ' . $exception->getMessage());
+            http_response_code(500);
+            exit('The bursary programme could not be created.');
+        }
+
+        header('Location: /admin/programmes?created=1', true, 303);
+        exit;
+    }
+
+    public function savePeriod(): void
+    {
+        $user = $this->requireAdministrator();
+        if (!$this->isPost() || !$this->verifyCsrf()) {
+            http_response_code(419);
+            exit('Your session expired. Reload the page and try again.');
+        }
+
+        $programmeId = filter_var($_POST['programme_id'] ?? null, FILTER_VALIDATE_INT);
+        $periodName = trim((string) ($_POST['period_name'] ?? ''));
+        $opening = trim((string) ($_POST['opening_date'] ?? ''));
+        $closing = trim((string) ($_POST['closing_date'] ?? ''));
+        $budget = trim((string) ($_POST['period_budget'] ?? ''));
+
+        if (
+            !$programmeId ||
+            $programmeId < 1 ||
+            $periodName === '' ||
+            strlen($periodName) > 150 ||
+            !preg_match('/^\d{4}-\d{2}-\d{2}$/', $opening) ||
+            !preg_match('/^\d{4}-\d{2}-\d{2}$/', $closing) ||
+            strtotime($opening) === false ||
+            strtotime($closing) === false ||
+            $closing < $opening ||
+            ($budget !== '' && (
+                !preg_match('/^\d{1,12}(?:\.\d{1,2})?$/', $budget) ||
+                (float) $budget <= 0
+            ))
+        ) {
+            http_response_code(422);
+            exit('Enter valid period dates and values.');
+        }
+
+        $programme = $this->db->prepare(
+            'SELECT id FROM bursary_programmes WHERE id = :id AND is_active = 1'
+        );
+        $programme->execute(['id' => $programmeId]);
+        if (!$programme->fetchColumn()) {
+            http_response_code(422);
+            exit('The selected programme is unavailable.');
+        }
+
+        try {
+            $insert = $this->db->prepare(
+                'INSERT INTO application_periods
+                    (programme_id, period_name, opening_date, closing_date, period_budget)
+                 VALUES
+                    (:programme_id, :period_name, :opening_date, :closing_date, :period_budget)'
+            );
+            $insert->execute([
+                'programme_id' => $programmeId,
+                'period_name' => $periodName,
+                'opening_date' => $opening,
+                'closing_date' => $closing,
+                'period_budget' => $budget !== '' ? $budget : null,
+            ]);
+            $this->recordAudit(
+                (int) $user['id'],
+                'application_period_created',
+                (int) $this->db->lastInsertId(),
+                'application_period'
+            );
+        } catch (Throwable $exception) {
+            if ($exception instanceof PDOException && $exception->getCode() === '23000') {
+                http_response_code(409);
+                exit('That period name already exists for the selected programme.');
+            }
+            error_log('EPay period creation error: ' . $exception->getMessage());
+            http_response_code(500);
+            exit('The application period could not be created.');
+        }
+
+        header('Location: /admin/programmes?period_created=1', true, 303);
+        exit;
+    }
+
     public function applications(): void
     {
         $user = $this->requireAdministrator();

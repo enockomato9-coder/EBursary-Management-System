@@ -1,13 +1,13 @@
 :root {
     color-scheme: light;
-    --navy: #123d2d;
-    --navy-light: #1b5a40;
-    --gold: #d3a33c;
-    --ink: #24352a;
-    --muted: #68796d;
+    --navy: #3A1D5D;
+    --navy-light: #512B7A;
+    --gold: #F2B84B;
+    --ink: #2A2133;
+    --muted: #756B80;
     --paper: #ffffff;
-    --surface: #f4f8f5;
-    --line: #dfe9e1;
+    --surface: #F7F5FA;
+    --line: #E4DDED;
 }
 
 * {
@@ -232,14 +232,14 @@ a {
 }
 
 .btn-primary {
-    border-color: #237a4e;
-    background: #237a4e;
+    border-color: #6C3FB4;
+    background: #6C3FB4;
 }
 
 .btn-primary:hover,
 .btn-primary:focus-visible {
-    border-color: #1b6b43;
-    background: #1b6b43;
+    border-color: #512B7A;
+    background: #512B7A;
 }
 
 @media (max-width: 640px) {
