@@ -10,6 +10,7 @@ EPay is an academic demonstration prototype for digitizing bursary applications 
 - Shared responsive dashboard sidebar with desktop collapse, mobile drawer, overlay, keyboard controls and saved desktop preference.
 - Student profile/location editing and location-matched bursary programme browsing.
 - Student application submission, programme-required document uploads, status history and owner-only document downloads.
+- Resumable application drafts with persisted form values and private document uploads; server-validated final submission records a versioned application snapshot and workflow history.
 - Reviewer assignment-scoped queues, stage reviews, comments and recommendations.
 - In-app notifications for application submissions, reviews, decisions and allocations, with owner-scoped read state.
 - Administrator programme, period, eligibility, required-document, geographic-scope and budget configuration, as well as application decisions, reviewer assignments, allocations and reports.
@@ -61,7 +62,7 @@ EPay can be developed and tested in GitHub Codespaces with the same native PHP s
 5. Run migrations only against the reviewed disposable database.
 6. Start the application with `php -S 0.0.0.0:8000 -t public` and forward port 8000. If `/login` returns 404, confirm the PHP server is running with `public/` as its document root; an external private Codespaces URL may also require GitHub sign-in.
 
-The final verification applied migrations 01 through 09 to a fresh disposable MariaDB 10.11 database, loaded fictional seed data, and ran database-backed HTTP workflows. See [the project audit](./docs/PROJECT_AUDIT.md) for precise results and remaining limits.
+The earlier audit applied migrations 01 through 09 to a fresh disposable MariaDB 10.11 database and ran database-backed HTTP workflows. This follow-up validates migrations 01 through 11 in dry-run mode only; database-backed verification is still required. See [the project audit](./docs/PROJECT_AUDIT.md) for precise results and remaining limits.
 
 ## Getting a local demonstration ready
 
@@ -106,12 +107,17 @@ PHP syntax checks can be run with `C:\xampp\php\php.exe -l <file>`. For local br
 
 ## Incomplete or constrained features
 
-- Student draft autosave and correction/resubmission for `incomplete` or `returned` applications are not implemented.
+- Correction/resubmission for `incomplete` or `returned` applications is not implemented.
 - A reviewer stage is configured for one active reviewer. Multi-reviewer consensus is not implemented.
 - Failed-login event monitoring is not instrumented; the Security Activity page displays existing audit events only.
 - Appeals, support, email/push notification delivery, role-permission matrices and non-student profile editing are not implemented.
 - Administrator accounts have role-wide access; county/constituency-scoped administrator assignments are not in the current schema.
 - Browser automation was not available in the Codespaces environment; see the audit for database and HTTP test results.
+
+The application requires a populated, authoritative county/constituency/ward
+lookup before students can complete location selection. The repository does not
+yet ship verified nationwide boundary records; do not treat demo geographies as
+official administrative data.
 
 ## Project structure
 

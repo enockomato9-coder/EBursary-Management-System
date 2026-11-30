@@ -104,8 +104,8 @@ migrations 01 through 09; and `git diff --check` passed.
 
 ## Remaining constraints
 
-- Student draft autosave, corrections and resubmission for `incomplete` or
-  `returned` applications are not implemented.
+- Corrections and resubmission for `incomplete` or `returned` applications are
+  not implemented.
 - Appeals, support and email/push delivery are not implemented. Notifications
   are in-app only.
 - Administrator access is role-wide: the schema has reviewer-stage assignments
@@ -115,7 +115,7 @@ migrations 01 through 09; and `git diff --check` passed.
   is not implemented. The administrator records a decision after reviewer
   recommendations.
 - Only fictional seed geographic data is supplied. Production-scale jurisdiction
-  data is not included.
+  data is not included; demo geographies are not official administrative data.
 - Non-student profile editing, failed-login event monitoring, password recovery,
   and a granular role-permission matrix are not implemented.
 - Browser-level responsive checks were not available. Manual sidebar
@@ -129,3 +129,24 @@ See the README's **Local XAMPP handover** section and `database/README.md` for
 the exact database setup, migration, seed and first-system-administrator steps.
 Never apply migrations to an important existing database without a verified
 backup and migration-history review.
+
+## Follow-up completion work (2026-11-30)
+
+- Added migration 11 to add `application_progress.draft_data`; migration 10
+  created the progress table but did not include this column even though the
+  draft controller depended on it.
+- Implemented final student submission with server-side validation, county /
+  constituency / ward relationship validation, required-document checks,
+  versioned submission snapshot, status history, audit logging, and student /
+  assigned-reviewer notifications.
+- Enabled secure document upload and replacement from draft save and final
+  submission. Files are stored outside the public directory with randomized
+  names and server-detected MIME checks.
+- Restored saved values and existing upload indicators when reopening a draft.
+- `php -l` passed for all PHP files under `app/` and `database/`.
+- `php database/migrate.php --dry-run` validated migrations 01 through 11.
+- `git diff --check` passed.
+- This Codespace's PHP runtime lacks `pdo_mysql`, and no configured disposable
+  database connection was available. Database migration application and
+  database-backed/browser end-to-end tests were therefore not run for this
+  follow-up.

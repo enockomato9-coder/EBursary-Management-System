@@ -6,6 +6,7 @@ namespace App\Controllers;
 use PDO;
 use RuntimeException;
 use Throwable;
+use App\Support\Notifications;
 
 final class StudentApplicationController
 {
@@ -126,6 +127,7 @@ final class StudentApplicationController
 
         $old['requested_amount'] = $application['requested_amount'] ?? '';
 
+        $uploadedDocuments = $this->findApplicationDocuments((int) $applicationId);
         $errors = [];
         $csrfToken = $this->csrfToken();
 
@@ -233,8 +235,17 @@ final class StudentApplicationController
             $this->saveFinancialDetails((int) $applicationId, $data);
             $this->saveGuardianIfComplete((int) $applicationId, $data);
             $this->saveEducationIfComplete((int) $applicationId, $data);
+            $createdFiles = [];
+            $obsoleteFiles = [];
+            $this->saveUploadedDocuments(
+                (int) $applicationId,
+                (int) $application['programme_id'],
+                $createdFiles,
+                $obsoleteFiles
+            );
 
             $this->db->commit();
+            $this->removePrivateFiles($obsoleteFiles);
 
             header(
                 'Location: /applications/draft?id=' . $applicationId . '&saved=1',
@@ -247,7 +258,16 @@ final class StudentApplicationController
                 $this->db->rollBack();
             }
 
+            if (isset($createdFiles)) {
+                $this->removePrivateFiles($createdFiles);
+            }
+
             error_log('EPay draft saving error: ' . $exception->getMessage());
+
+            if ($exception instanceof InvalidArgumentException) {
+                http_response_code(422);
+                exit($exception->getMessage());
+            }
 
             http_response_code(500);
             exit('The draft could not be saved. Please try again.');
@@ -277,7 +297,7 @@ final class StudentApplicationController
         $date = $data['date_of_birth'] ?? '';
 
         if ($date !== '' && !$this->validDate($date)) {
-            throw new RuntimeException('Enter a valid date of birth.');
+            throw new InvalidArgumentException('Enter a valid date of birth.');
         }
 
         $statement->execute([
@@ -757,7 +777,7 @@ final class StudentApplicationController
         $allowed = ['counties', 'constituencies', 'wards'];
 
         if (!in_array($table, $allowed, true)) {
-            throw new RuntimeException('Invalid location reference.');
+            throw new InvalidArgumentException('Invalid location reference.');
         }
 
         $statement = $this->db->prepare(
@@ -767,7 +787,7 @@ final class StudentApplicationController
         $statement->execute(['id' => $id]);
 
         if (!$statement->fetchColumn()) {
-            throw new RuntimeException('A selected location is not valid.');
+            throw new InvalidArgumentException('A selected location is not valid.');
         }
 
         return $id;
@@ -782,7 +802,7 @@ final class StudentApplicationController
         $number = filter_var($value, FILTER_VALIDATE_INT);
 
         if ($number === false || $number < 0 || $number > 255) {
-            throw new RuntimeException('Enter a valid number.');
+            throw new InvalidArgumentException('Enter a valid number.');
         }
 
         return $number;
@@ -800,7 +820,7 @@ final class StudentApplicationController
             !preg_match('/^\d{1,10}(?:\.\d{1,2})?$/', $value) ||
             (float) $value < 0
         ) {
-            throw new RuntimeException('Enter a valid household income.');
+            throw new InvalidArgumentException('Enter a valid household income.');
         }
 
         return $value;
@@ -815,13 +835,13 @@ final class StudentApplicationController
         }
 
         if (!preg_match('/^\d{4}$/', $value)) {
-            throw new RuntimeException('Enter a valid year.');
+            throw new InvalidArgumentException('Enter a valid year.');
         }
 
         $year = (int) $value;
 
         if ($year < 1901 || $year > 2155) {
-            throw new RuntimeException('The entered year is outside the supported range.');
+            throw new InvalidArgumentException('The entered year is outside the supported range.');
         }
 
         return $year;
@@ -1082,12 +1102,773 @@ final class StudentApplicationController
         return $statement->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    private function validateSubmissionData(array $data, int $programmeId): array
+    {
+        $errors = [];
+        $dateOfBirth = $data['date_of_birth'] ?? '';
+
+        if (
+            $dateOfBirth === '' ||
+            !$this->validDate($dateOfBirth) ||
+            $dateOfBirth > date('Y-m-d')
+        ) {
+            $errors[] = 'Enter a valid date of birth that is not in the future.';
+        }
+
+        if (!in_array(
+            $data['gender'] ?? '',
+            ['male', 'female', 'other', 'prefer_not_to_say'],
+            true
+        )) {
+            $errors[] = 'Select a valid gender option.';
+        }
+
+        $countyId = filter_var($data['county_id'] ?? null, FILTER_VALIDATE_INT);
+        $constituencyId = filter_var(
+            $data['constituency_id'] ?? null,
+            FILTER_VALIDATE_INT
+        );
+        $wardId = filter_var($data['ward_id'] ?? null, FILTER_VALIDATE_INT);
+
+        if (
+            !$countyId ||
+            !$constituencyId ||
+            !$wardId ||
+            trim($data['location_name'] ?? '') === ''
+        ) {
+            $errors[] = 'Select your county, constituency, ward, and location.';
+        } else {
+            $location = $this->db->prepare(
+                'SELECT w.id
+                 FROM wards w
+                 INNER JOIN constituencies c ON c.id = w.constituency_id
+                 WHERE w.id = :ward_id
+                   AND c.id = :constituency_id
+                   AND c.county_id = :county_id
+                 LIMIT 1'
+            );
+            $location->execute([
+                'ward_id' => $wardId,
+                'constituency_id' => $constituencyId,
+                'county_id' => $countyId,
+            ]);
+
+            if (!$location->fetchColumn()) {
+                $errors[] = 'The selected ward does not belong to that constituency and county.';
+            }
+        }
+
+        foreach ([
+            'guardian_name' => 'Enter the parent or guardian name.',
+            'guardian_relationship' => 'Select the relationship to the applicant.',
+            'guardian_phone' => 'Enter the parent or guardian phone number.',
+            'emergency_contact' => 'Enter an emergency contact number.',
+            'guardian_residence' => 'Enter the parent or guardian residential location.',
+            'institution_name' => 'Enter your current institution.',
+            'financial_challenges' => 'Describe your household financial challenges.',
+        ] as $field => $message) {
+            if (trim($data[$field] ?? '') === '') {
+                $errors[] = $message;
+            }
+        }
+
+        if (!in_array(
+            $data['guardian_relationship'] ?? '',
+            ['mother', 'father', 'guardian', 'grandparent', 'sibling', 'other'],
+            true
+        )) {
+            $errors[] = 'Select a valid parent or guardian relationship.';
+        }
+
+        foreach (['guardian_phone', 'emergency_contact'] as $phoneField) {
+            $phone = trim($data[$phoneField] ?? '');
+            if (
+                $phone !== '' &&
+                !preg_match('/^\+?[0-9][0-9 ()-]{6,24}$/', $phone)
+            ) {
+                $errors[] = 'Enter a valid phone number for the parent or emergency contact.';
+                break;
+            }
+        }
+
+        if (!in_array(
+            $data['education_level'] ?? '',
+            [
+                'primary',
+                'junior_secondary',
+                'senior_secondary',
+                'high_school_844',
+                'undergraduate',
+            ],
+            true
+        )) {
+            $errors[] = 'Select a valid education level.';
+        }
+
+        $householdSize = filter_var(
+            $data['household_size'] ?? null,
+            FILTER_VALIDATE_INT
+        );
+        if ($householdSize === false || $householdSize < 1 || $householdSize > 255) {
+            $errors[] = 'Enter a valid household size.';
+        }
+
+        $amount = $this->postString('requested_amount');
+        if (
+            $amount !== '' &&
+            (
+                !preg_match('/^\d{1,10}(?:\.\d{1,2})?$/', $amount) ||
+                (float) $amount <= 0
+            )
+        ) {
+            $errors[] = 'Enter a valid requested amount or leave it blank.';
+        }
+
+        if ($programmeId < 1) {
+            $errors[] = 'The selected bursary programme is unavailable.';
+        }
+
+        return $errors;
+    }
+
+    /**
+     * Save submitted file fields and replace earlier uploads of the same type.
+     *
+     * @param list<string> $createdFiles
+     * @param list<string> $obsoleteFiles
+     */
+    private function saveUploadedDocuments(
+        int $applicationId,
+        int $programmeId,
+        array &$createdFiles,
+        array &$obsoleteFiles
+    ): void {
+        $entries = [];
+
+        if (isset($_FILES['birth_certificate'])) {
+            $entries[] = [
+                'requirement_id' => null,
+                'document_type' => 'Birth certificate',
+                'file' => $_FILES['birth_certificate'],
+                'allowed_formats' => ['pdf', 'jpg', 'jpeg', 'png'],
+                'max_size_mb' => 5,
+            ];
+        }
+
+        $documents = $_FILES['documents'] ?? null;
+        if (
+            is_array($documents) &&
+            isset($documents['name'], $documents['type'], $documents['tmp_name'],
+                $documents['error'], $documents['size']) &&
+            is_array($documents['name'])
+        ) {
+            foreach (array_keys($documents['name']) as $rawRequirementId) {
+                $requirementId = filter_var($rawRequirementId, FILTER_VALIDATE_INT);
+                if (!$requirementId || $requirementId < 1) {
+                    throw new InvalidArgumentException('A document requirement is invalid.');
+                }
+
+                $entries[] = [
+                    'requirement_id' => (int) $requirementId,
+                    'file' => [
+                        'name' => $documents['name'][$rawRequirementId] ?? null,
+                        'type' => $documents['type'][$rawRequirementId] ?? null,
+                        'tmp_name' => $documents['tmp_name'][$rawRequirementId] ?? null,
+                        'error' => $documents['error'][$rawRequirementId] ?? null,
+                        'size' => $documents['size'][$rawRequirementId] ?? null,
+                    ],
+                ];
+            }
+        } elseif ($documents !== null) {
+            throw new InvalidArgumentException('The uploaded document list is invalid.');
+        }
+
+        foreach ($entries as $entry) {
+            $file = $entry['file'];
+
+            if (
+                !is_array($file) ||
+                !isset($file['error']) ||
+                !is_int($file['error'])
+            ) {
+                throw new InvalidArgumentException('An uploaded file is invalid.');
+            }
+
+            if ($file['error'] === UPLOAD_ERR_NO_FILE) {
+                continue;
+            }
+
+            if ($file['error'] !== UPLOAD_ERR_OK) {
+                throw new InvalidArgumentException('A document upload failed. Please try again.');
+            }
+
+            $requirementId = $entry['requirement_id'];
+            $documentType = $entry['document_type'] ?? '';
+            $allowedFormats = $entry['allowed_formats'] ?? [];
+            $maxSizeMb = (int) ($entry['max_size_mb'] ?? 0);
+
+            if ($requirementId !== null) {
+                $requirement = $this->db->prepare(
+                    'SELECT document_name, allowed_formats, max_size_mb
+                     FROM programme_required_documents
+                     WHERE id = :requirement_id
+                       AND programme_id = :programme_id
+                     LIMIT 1'
+                );
+                $requirement->execute([
+                    'requirement_id' => $requirementId,
+                    'programme_id' => $programmeId,
+                ]);
+                $requirementRow = $requirement->fetch(PDO::FETCH_ASSOC);
+
+                if (!$requirementRow) {
+                    throw new InvalidArgumentException('A document requirement is unavailable.');
+                }
+
+                $documentType = (string) $requirementRow['document_name'];
+                $allowedFormats = array_map(
+                    static fn (string $format): string => strtolower(trim($format)),
+                    explode(',', (string) $requirementRow['allowed_formats'])
+                );
+                $maxSizeMb = (int) $requirementRow['max_size_mb'];
+            }
+
+            $temporaryPath = $file['tmp_name'] ?? null;
+            $originalName = $file['name'] ?? null;
+            $size = $file['size'] ?? null;
+            if (
+                !is_string($temporaryPath) ||
+                !is_uploaded_file($temporaryPath) ||
+                !is_string($originalName) ||
+                !is_int($size) ||
+                $size < 1 ||
+                $size > $maxSizeMb * 1024 * 1024
+            ) {
+                throw new InvalidArgumentException('A document is empty, oversized, or invalid.');
+            }
+
+            $normalizedName = str_replace('\\', '/', $originalName);
+            $extension = strtolower(pathinfo($normalizedName, PATHINFO_EXTENSION));
+            $mimeByExtension = [
+                'pdf' => ['application/pdf'],
+                'jpg' => ['image/jpeg'],
+                'jpeg' => ['image/jpeg'],
+                'png' => ['image/png'],
+                'txt' => ['text/plain'],
+                'doc' => ['application/msword'],
+                'docx' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+            ];
+            $formats = array_intersect(
+                array_map('strtolower', $allowedFormats),
+                array_keys($mimeByExtension)
+            );
+            $finfo = new \finfo(FILEINFO_MIME_TYPE);
+            $mimeType = $finfo->file($temporaryPath);
+
+            if (
+                !in_array($extension, $formats, true) ||
+                !is_string($mimeType) ||
+                !in_array($mimeType, $mimeByExtension[$extension] ?? [], true)
+            ) {
+                throw new InvalidArgumentException('A document format does not match the allowed file types.');
+            }
+
+            $privateRoot = realpath(APP_ROOT . '/storage/private');
+            if ($privateRoot === false) {
+                throw new RuntimeException('Private document storage is unavailable.');
+            }
+
+            $uploadDirectory = $privateRoot . DIRECTORY_SEPARATOR . 'uploads';
+            if (!is_dir($uploadDirectory) && !mkdir($uploadDirectory, 0700, true)) {
+                throw new RuntimeException('Private document storage could not be prepared.');
+            }
+
+            $realUploadDirectory = realpath($uploadDirectory);
+            if (
+                $realUploadDirectory === false ||
+                !str_starts_with(
+                    $realUploadDirectory,
+                    $privateRoot . DIRECTORY_SEPARATOR
+                )
+            ) {
+                throw new RuntimeException('Private document storage is not safely configured.');
+            }
+
+            $storedFilename = bin2hex(random_bytes(32)) . '.' . $extension;
+            $destination = $realUploadDirectory . DIRECTORY_SEPARATOR . $storedFilename;
+            $relativePath = 'uploads/' . $storedFilename;
+
+            if (!move_uploaded_file($temporaryPath, $destination)) {
+                throw new RuntimeException('The uploaded document could not be stored.');
+            }
+            $createdFiles[] = $relativePath;
+
+            if ($requirementId === null) {
+                $existing = $this->db->prepare(
+                    "SELECT id, storage_path
+                     FROM application_documents
+                     WHERE application_id = :application_id
+                       AND requirement_id IS NULL
+                       AND document_type = 'Birth certificate'"
+                );
+                $existing->execute(['application_id' => $applicationId]);
+            } else {
+                $existing = $this->db->prepare(
+                    'SELECT id, storage_path
+                     FROM application_documents
+                     WHERE application_id = :application_id
+                       AND requirement_id = :requirement_id'
+                );
+                $existing->execute([
+                    'application_id' => $applicationId,
+                    'requirement_id' => $requirementId,
+                ]);
+            }
+
+            foreach ($existing->fetchAll(PDO::FETCH_ASSOC) as $oldDocument) {
+                $obsoleteFiles[] = (string) $oldDocument['storage_path'];
+                $remove = $this->db->prepare(
+                    'DELETE FROM application_documents WHERE id = :id'
+                );
+                $remove->execute(['id' => $oldDocument['id']]);
+            }
+
+            $insert = $this->db->prepare(
+                'INSERT INTO application_documents
+                    (application_id, requirement_id, document_type,
+                     original_filename, stored_filename, storage_path,
+                     mime_type, file_size)
+                 VALUES
+                    (:application_id, :requirement_id, :document_type,
+                     :original_filename, :stored_filename, :storage_path,
+                     :mime_type, :file_size)'
+            );
+            $insert->execute([
+                'application_id' => $applicationId,
+                'requirement_id' => $requirementId,
+                'document_type' => $documentType,
+                'original_filename' => mb_substr(
+                    preg_replace('/[\x00-\x1F\x7F]/', '', basename($normalizedName)) ?: 'document',
+                    0,
+                    255
+                ),
+                'stored_filename' => $storedFilename,
+                'storage_path' => $relativePath,
+                'mime_type' => $mimeType,
+                'file_size' => $size,
+            ]);
+        }
+    }
+
+    private function assertRequiredDocumentsUploaded(
+        int $applicationId,
+        int $programmeId
+    ): void {
+        $birthCertificate = $this->db->prepare(
+            "SELECT id FROM application_documents
+             WHERE application_id = :application_id
+               AND requirement_id IS NULL
+               AND document_type = 'Birth certificate'
+             LIMIT 1"
+        );
+        $birthCertificate->execute(['application_id' => $applicationId]);
+        if (!$birthCertificate->fetchColumn()) {
+            throw new InvalidArgumentException('Upload your birth certificate before submitting.');
+        }
+
+        $missing = $this->db->prepare(
+            'SELECT prd.document_name
+             FROM programme_required_documents prd
+             LEFT JOIN application_documents d
+                ON d.requirement_id = prd.id
+                AND d.application_id = :application_id
+             WHERE prd.programme_id = :programme_id
+               AND prd.is_mandatory = 1
+               AND d.id IS NULL
+             ORDER BY prd.document_name'
+        );
+        $missing->execute([
+            'application_id' => $applicationId,
+            'programme_id' => $programmeId,
+        ]);
+        $missingNames = $missing->fetchAll(PDO::FETCH_COLUMN);
+
+        if ($missingNames !== []) {
+            throw new InvalidArgumentException(
+                'Upload all required programme documents: ' .
+                implode(', ', $missingNames) . '.'
+            );
+        }
+    }
+
+    private function findApplicationDocuments(int $applicationId): array
+    {
+        $query = $this->db->prepare(
+            'SELECT id, requirement_id, document_type, original_filename
+             FROM application_documents
+             WHERE application_id = :application_id
+             ORDER BY uploaded_at DESC, id DESC'
+        );
+        $query->execute(['application_id' => $applicationId]);
+        $documents = [];
+
+        foreach ($query->fetchAll(PDO::FETCH_ASSOC) as $document) {
+            $key = $document['requirement_id'] === null
+                ? 'birth_certificate'
+                : (string) $document['requirement_id'];
+            $documents[$key] ??= $document;
+        }
+
+        return $documents;
+    }
+
+    private function buildApplicationSnapshot(
+        array $application,
+        array $data,
+        int $applicationId
+    ): array {
+        $details = [];
+        foreach ([
+            'application_personal_details',
+            'application_residences',
+            'application_guardians',
+            'application_education',
+            'application_financial_details',
+        ] as $table) {
+            $query = $this->db->prepare(
+                "SELECT * FROM {$table} WHERE application_id = :application_id"
+            );
+            $query->execute(['application_id' => $applicationId]);
+            $details[$table] = $query->fetchAll(PDO::FETCH_ASSOC);
+        }
+
+        $documentQuery = $this->db->prepare(
+            'SELECT requirement_id, document_type, original_filename,
+                    mime_type, file_size, uploaded_at
+             FROM application_documents
+             WHERE application_id = :application_id
+             ORDER BY id'
+        );
+        $documentQuery->execute(['application_id' => $applicationId]);
+
+        return [
+            'version' => 1,
+            'submitted_at' => date(DATE_ATOM),
+            'application' => [
+                'application_number' => $application['application_number'],
+                'period_id' => $application['period_id'],
+                'period_name' => $application['period_name'],
+                'programme_id' => $application['programme_id'],
+                'programme_name' => $application['programme_name'],
+                'programme_type' => $application['programme_type'],
+                'requested_amount' => $this->postString('requested_amount') ?: null,
+            ],
+            'submitted_data' => $data,
+            'details' => $details,
+            'documents' => $documentQuery->fetchAll(PDO::FETCH_ASSOC),
+        ];
+    }
+
+    private function notifyAssignedReviewers(int $programmeId, int $applicationId): void
+    {
+        $reviewers = $this->db->prepare(
+            "SELECT DISTINCT u.id
+             FROM programme_workflow_stages ws
+             INNER JOIN workflow_stage_assignments wsa
+                ON wsa.workflow_stage_id = ws.id
+                AND wsa.is_active = 1
+             INNER JOIN users u
+                ON u.id = wsa.reviewer_id
+                AND u.role = 'reviewer'
+                AND u.is_active = 1
+             WHERE ws.programme_id = :programme_id
+               AND ws.assigned_role = 'reviewer'
+               AND ws.stage_order = (
+                    SELECT MIN(ws2.stage_order)
+                    FROM programme_workflow_stages ws2
+                    WHERE ws2.programme_id = ws.programme_id
+               )"
+        );
+        $reviewers->execute(['programme_id' => $programmeId]);
+
+        foreach ($reviewers->fetchAll(PDO::FETCH_COLUMN) as $reviewerId) {
+            Notifications::create(
+                $this->db,
+                (int) $reviewerId,
+                'Application ready for review',
+                'A new application has been submitted and is waiting in your assigned queue.'
+            );
+        }
+    }
+
+    /**
+     * Delete only application files with the generated storage-path format.
+     *
+     * @param list<string> $relativePaths
+     */
+    private function removePrivateFiles(array $relativePaths): void
+    {
+        $privateRoot = realpath(APP_ROOT . '/storage/private');
+        if ($privateRoot === false) {
+            return;
+        }
+
+        foreach (array_unique($relativePaths) as $relativePath) {
+            if (!preg_match(
+                '#\Auploads/[a-f0-9]{64}\.(pdf|jpg|jpeg|png|doc|docx|txt)\z#i',
+                $relativePath
+            )) {
+                continue;
+            }
+
+            $path = realpath(
+                $privateRoot . DIRECTORY_SEPARATOR .
+                str_replace('/', DIRECTORY_SEPARATOR, $relativePath)
+            );
+            if (
+                $path !== false &&
+                str_starts_with($path, $privateRoot . DIRECTORY_SEPARATOR) &&
+                is_file($path) &&
+                !unlink($path)
+            ) {
+                error_log('EPay could not remove a replaced private document.');
+            }
+        }
+    }
+
     public function submit(): void
     {
-        $this->requireStudent();
+        $user = $this->requireStudent();
 
-        http_response_code(501);
-        exit('Final submission is not enabled yet. Your draft has not been submitted.');
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+            http_response_code(405);
+            header('Allow: POST');
+            return;
+        }
+
+        if (!$this->verifyCsrf()) {
+            http_response_code(419);
+            exit('Your session expired. Reload the form and try again.');
+        }
+
+        $applicationId = filter_var(
+            $_POST['application_id'] ?? null,
+            FILTER_VALIDATE_INT
+        );
+
+        if (!$applicationId || $applicationId < 1) {
+            http_response_code(400);
+            exit('A valid draft application is required.');
+        }
+
+        $application = $this->findStudentApplication(
+            (int) $applicationId,
+            (int) $user['id']
+        );
+
+        if (!$application || $application['status'] !== 'draft') {
+            http_response_code(409);
+            exit('This application cannot be submitted.');
+        }
+
+        if ($this->postString('declaration') !== '1') {
+            http_response_code(422);
+            exit('Confirm the declaration before submitting your application.');
+        }
+
+        $data = $this->collectDraftData();
+        $data['declaration'] = '1';
+        $validationErrors = $this->validateSubmissionData(
+            $data,
+            (int) $application['programme_id']
+        );
+
+        if ($validationErrors !== []) {
+            http_response_code(422);
+            exit(implode("\n", $validationErrors));
+        }
+
+        $period = $this->db->prepare(
+            'SELECT opening_date, closing_date
+             FROM application_periods
+             WHERE id = :period_id
+             LIMIT 1'
+        );
+        $period->execute(['period_id' => $application['period_id']]);
+        $periodDates = $period->fetch(PDO::FETCH_ASSOC);
+
+        if (
+            !$periodDates ||
+            $periodDates['opening_date'] > date('Y-m-d') ||
+            $periodDates['closing_date'] < date('Y-m-d')
+        ) {
+            http_response_code(409);
+            exit('The application period is no longer open for submissions.');
+        }
+
+        $createdFiles = [];
+        $obsoleteFiles = [];
+
+        try {
+            $this->db->beginTransaction();
+
+            $lock = $this->db->prepare(
+                'SELECT status, student_id
+                 FROM applications
+                 WHERE id = :application_id
+                 FOR UPDATE'
+            );
+            $lock->execute(['application_id' => $applicationId]);
+            $lockedApplication = $lock->fetch(PDO::FETCH_ASSOC);
+
+            if (
+                !$lockedApplication ||
+                (int) $lockedApplication['student_id'] !== (int) $user['id'] ||
+                $lockedApplication['status'] !== 'draft'
+            ) {
+                $this->db->rollBack();
+                http_response_code(409);
+                exit('This application can no longer be submitted.');
+            }
+
+            $this->savePersonalDetails((int) $applicationId, $data);
+            $this->saveResidence((int) $applicationId, $data);
+            $this->saveFinancialDetails((int) $applicationId, $data);
+            $this->saveGuardianIfComplete((int) $applicationId, $data);
+            $this->saveEducationIfComplete((int) $applicationId, $data);
+            $this->saveUploadedDocuments(
+                (int) $applicationId,
+                (int) $application['programme_id'],
+                $createdFiles,
+                $obsoleteFiles
+            );
+            $this->assertRequiredDocumentsUploaded(
+                (int) $applicationId,
+                (int) $application['programme_id']
+            );
+
+            $snapshot = $this->buildApplicationSnapshot(
+                $application,
+                $data,
+                (int) $applicationId
+            );
+            $saveSnapshot = $this->db->prepare(
+                'INSERT INTO application_snapshots
+                    (application_id, snapshot_data, snapshot_version)
+                 VALUES
+                    (:application_id, :snapshot_data, 1)
+                 ON DUPLICATE KEY UPDATE
+                    snapshot_data = VALUES(snapshot_data),
+                    snapshot_version = VALUES(snapshot_version),
+                    created_at = CURRENT_TIMESTAMP'
+            );
+            $saveSnapshot->execute([
+                'application_id' => $applicationId,
+                'snapshot_data' => json_encode(
+                    $snapshot,
+                    JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
+                ),
+            ]);
+
+            $update = $this->db->prepare(
+                "UPDATE applications
+                 SET requested_amount = :requested_amount,
+                     status = 'submitted',
+                     submission_date = CURRENT_TIMESTAMP
+                 WHERE id = :application_id
+                   AND student_id = :student_id
+                   AND status = 'draft'"
+            );
+            $update->execute([
+                'requested_amount' => $this->postString('requested_amount') ?: null,
+                'application_id' => $applicationId,
+                'student_id' => $user['id'],
+            ]);
+
+            if ($update->rowCount() !== 1) {
+                throw new RuntimeException('The application status could not be updated.');
+            }
+
+            $history = $this->db->prepare(
+                "INSERT INTO application_status_history
+                    (application_id, previous_status, new_status, changed_by, remarks)
+                 VALUES
+                    (:application_id, 'draft', 'submitted', :changed_by,
+                     'Student submitted the application.')"
+            );
+            $history->execute([
+                'application_id' => $applicationId,
+                'changed_by' => $user['id'],
+            ]);
+
+            $progress = $this->db->prepare(
+                'UPDATE application_progress
+                 SET current_step = 8,
+                     completed_steps = :completed_steps,
+                     draft_data = :draft_data
+                 WHERE application_id = :application_id'
+            );
+            $progress->execute([
+                'completed_steps' => json_encode(range(1, 8), JSON_THROW_ON_ERROR),
+                'draft_data' => json_encode(
+                    $data,
+                    JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
+                ),
+                'application_id' => $applicationId,
+            ]);
+
+            $audit = $this->db->prepare(
+                "INSERT INTO audit_logs
+                    (user_id, action, entity_type, entity_id, ip_address)
+                 VALUES
+                    (:user_id, 'application_submitted', 'application',
+                     :entity_id, :ip_address)"
+            );
+            $audit->execute([
+                'user_id' => $user['id'],
+                'entity_id' => $applicationId,
+                'ip_address' => substr(
+                    (string) ($_SERVER['REMOTE_ADDR'] ?? ''),
+                    0,
+                    45
+                ),
+            ]);
+
+            Notifications::create(
+                $this->db,
+                (int) $user['id'],
+                'Application submitted',
+                'Your bursary application has been submitted successfully.'
+            );
+            $this->notifyAssignedReviewers(
+                (int) $application['programme_id'],
+                (int) $applicationId
+            );
+
+            $this->db->commit();
+            $this->removePrivateFiles($obsoleteFiles);
+
+            header(
+                'Location: /applications/show?id=' . $applicationId,
+                true,
+                303
+            );
+            exit;
+        } catch (Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            $this->removePrivateFiles($createdFiles);
+
+            if ($exception instanceof InvalidArgumentException) {
+                http_response_code(422);
+                exit($exception->getMessage());
+            }
+
+            error_log('EPay application submission error: ' . $exception->getMessage());
+            http_response_code(500);
+            exit('The application could not be submitted. Please try again.');
+        }
     }
 
     public function show(): void
