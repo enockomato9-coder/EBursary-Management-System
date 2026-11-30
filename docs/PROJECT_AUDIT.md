@@ -208,6 +208,14 @@ backup and migration-history review.
   This supports the constituency count but is an office-location document,
   not a verified county/constituency/ward boundary dataset; no geography was
   imported from it.
+- IEBC's [Boundary Delimitation resource page](https://www.iebc.or.ke/resources/?Boundary_Delimitation)
+  lists the Final Report on the First Review relating to constituency and ward
+  boundaries. Its summary includes a table of ward totals by county, but not
+  the complete list of ward names and their constituency relationships needed
+  for the application lookup. A third-party extractor references
+  `api.iebc.or.ke/geojson/`; that subdomain did not resolve during this
+  follow-up, so it was not treated as an accessible or independently validated
+  data source.
 
 ## Student deadline and eligibility follow-up (2026-11-30)
 
