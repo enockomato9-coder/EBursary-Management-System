@@ -92,11 +92,13 @@ $escape = static fn ($value): string => htmlspecialchars(
                             <option value="verified">Verified — move to next workflow stage</option>
                             <option value="recommended">Recommend for approval</option>
                             <option value="rejected">Recommend rejection</option>
+                            <option value="incomplete">Request missing documents / corrections</option>
                         </select>
                     </div>
                     <div class="form-group">
                         <label for="comments">Review comments</label>
                         <textarea id="comments" name="comments" rows="5" minlength="5" maxlength="5000" required></textarea>
+                        <small>For a document request, list each missing or unreadable item and the correction required.</small>
                     </div>
                     <button class="btn btn-primary" type="submit">Submit review</button>
                 </form>

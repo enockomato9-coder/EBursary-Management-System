@@ -12,7 +12,10 @@ EPay is an academic demonstration prototype for digitizing bursary applications 
 - Student application submission, programme-required document uploads, status history and owner-only document downloads.
 - Resumable application drafts with persisted form values and private document uploads; server-validated final submission records a versioned application snapshot and workflow history.
 - Reviewer assignment-scoped queues, stage reviews, comments and recommendations.
+- Reviewer requests for missing documents, student corrections, and resubmission through a new review cycle with prior reviews preserved.
 - In-app notifications for application submissions, reviews, decisions and allocations, with owner-scoped read state.
+- Private inbox and sent folders, role-scoped direct/support conversations, message attachments, unread counts, read tracking and notifications.
+- Student complaints and rejected-application appeals with staff assignment, private linked conversations, status history, notifications and administrator/system-administrator queues.
 - Administrator programme, period, eligibility, required-document, geographic-scope and budget configuration, as well as application decisions, reviewer assignments, allocations and reports.
 - System administrator user/role updates, non-secret settings and audit/security activity views.
 
@@ -62,7 +65,7 @@ EPay can be developed and tested in GitHub Codespaces with the same native PHP s
 5. Run migrations only against the reviewed disposable database.
 6. Start the application with `php -S 0.0.0.0:8000 -t public` and forward port 8000. If `/login` returns 404, confirm the PHP server is running with `public/` as its document root; an external private Codespaces URL may also require GitHub sign-in.
 
-The earlier audit applied migrations 01 through 09 to a fresh disposable MariaDB 10.11 database and ran database-backed HTTP workflows. This follow-up validates migrations 01 through 11 in dry-run mode only; database-backed verification is still required. See [the project audit](./docs/PROJECT_AUDIT.md) for precise results and remaining limits.
+The earlier audit applied migrations 01 through 09 to a fresh disposable MariaDB 10.11 database and ran database-backed HTTP workflows. The later application, messaging, reviewer-cycle and case-management migrations have been parsed in dry-run mode; database-backed verification of migrations 10 through 15 is still required. See [the project audit](./docs/PROJECT_AUDIT.md) for precise results and remaining limits.
 
 ## Getting a local demonstration ready
 
@@ -80,6 +83,12 @@ The earlier audit applied migrations 01 through 09 to a fresh disposable MariaDB
 | Student | `/applications` | View submitted applications and status |
 | Student | `/applications/new?period_id=ID` | Submit an application and required files |
 | All active roles | `/notifications` | View in-app notifications and mark them read |
+| All active roles | `/messages` | View inbox/sent conversations and start authorized direct messages |
+| Student / support staff | `/messages?type=support` | Start a customer support request; participants can reply and close it |
+| Conversation participants | `/messages/show?id=ID` | Read/reply to a conversation and download private attachments |
+| Student | `/cases` | Submit complaints, appeal rejected applications and follow case history |
+| Administrator | `/admin/cases` | Assign and update student cases; responses are saved to the linked conversation |
+| System administrator | `/system/cases` | National case oversight and staff assignment |
 | Reviewer | `/review/assigned` | View applications at assigned workflow stages |
 | Reviewer | `/review/history` | View completed reviews |
 | Administrator | `/admin/applications` | Record approve/reject decisions for verified/recommended applications |
@@ -107,10 +116,9 @@ PHP syntax checks can be run with `C:\xampp\php\php.exe -l <file>`. For local br
 
 ## Incomplete or constrained features
 
-- Correction/resubmission for `incomplete` or `returned` applications is not implemented.
 - A reviewer stage is configured for one active reviewer. Multi-reviewer consensus is not implemented.
 - Failed-login event monitoring is not instrumented; the Security Activity page displays existing audit events only.
-- Appeals, support, email/push notification delivery, role-permission matrices and non-student profile editing are not implemented.
+- Email/push notification delivery, role-permission matrices and non-student profile editing are not implemented.
 - Administrator accounts have role-wide access; county/constituency-scoped administrator assignments are not in the current schema.
 - Browser automation was not available in the Codespaces environment; see the audit for database and HTTP test results.
 

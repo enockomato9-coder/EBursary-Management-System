@@ -104,8 +104,7 @@ migrations 01 through 09; and `git diff --check` passed.
 
 ## Remaining constraints
 
-- Corrections and resubmission for `incomplete` or `returned` applications are
-  not implemented.
+- Formal complaint and appeal case management is not implemented.
 - Appeals, support and email/push delivery are not implemented. Notifications
   are in-app only.
 - Administrator access is role-wide: the schema has reviewer-stage assignments
@@ -150,3 +149,57 @@ backup and migration-history review.
   database connection was available. Database migration application and
   database-backed/browser end-to-end tests were therefore not run for this
   follow-up.
+
+## Messaging implementation (2026-11-30)
+
+- Added migration 12 for conversations, participants/read cursors, messages,
+  and private attachment metadata.
+- Added private inbox/sent views, conversation threads, replies, attachment
+  downloads, per-conversation unread counts/read tracking, and in-app
+  notifications.
+- Direct messages are authorized by role and existing relationships: students
+  may message peers at the same institution and staff connected by application
+  assignments; reviewers may message students in their assignment scope;
+  administrators may message active accounts. Students may open support
+  requests with active administrators/system administrators; participants can
+  close requests.
+- Attachments are constrained by allowlisted extension and server-detected
+  MIME type, 10 MB total per message, randomized filenames and private storage.
+- Added migration 13 to provide `users.deleted_at`; existing authentication
+  and account-management paths referenced this field without a migration.
+- PHP syntax checks, migration dry-run, whitespace checks, and SQLite-backed
+  authorization/inbox/unread/thread/read-cursor checks passed.
+- Attachment transfer through HTTP and MySQL application of migrations 12–13
+  remain unverified in this environment because `pdo_mysql` is unavailable.
+- Added migration 14 and reviewer/student correction flow: reviewers can request
+  missing information or files; students can save corrections and resubmit even
+  after the original application period closes; the application review cycle
+  increments so assigned reviewers can review again while all earlier reviews
+  remain in history.
+- SQLite-backed checks verified an initial stage assignment, the pause while
+  an application is incomplete, and reopening the same stage in a later cycle.
+
+## Complaints and appeals follow-up (2026-11-30)
+
+- Added migration 15 for student complaints and appeals, staff assignment,
+  status history, response notes, and a linked private conversation.
+- Students can open complaints, appeal only their own rejected applications,
+  and view case history. Duplicate open appeals for the same application are
+  rejected. Case submission creates a staff notification and audit event.
+- Administrators and system administrators have a prioritized queue, can
+  update status and assignee, and send a notification and conversation reply
+  with each update. Reviewer accounts do not have access to the case queue.
+- SQLite-backed workflow checks passed for appeal creation, assignment,
+  conversation participants, first message, case history, notification and
+  audit record. Student and administrator case views rendered their case
+  history, associated application and linked conversation.
+- PHP syntax checks passed for application and migration PHP files;
+  `php database/migrate.php --dry-run` parsed migrations 01 through 15; and
+  `git diff --check` passed.
+- This runtime exposes `PDO` and `pdo_sqlite`, but not `pdo_mysql` or a local
+  MariaDB/MySQL server. Migration 15 was not applied to MySQL and staff
+  case-update transactions, browser interactions and attachment transfer
+  remain unverified against the live database driver.
+- Verified nationwide electoral/administrative geography is still not
+  available in the repository. Do not treat its fictional seed geography as
+  authoritative; finding and documenting an authoritative source remains open.

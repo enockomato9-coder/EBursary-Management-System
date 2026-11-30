@@ -37,6 +37,8 @@ $steps = [
 $applicationNumber = $application['application_number'] ?? '';
 
 $saveUrl = '/applications/draft';
+$isCorrection = in_array($application['status'] ?? 'draft', ['incomplete', 'returned'], true);
+$submissionUrl = $isCorrection ? '/applications/resubmit' : '/applications';
 ?>
 
 <!DOCTYPE html>
@@ -332,6 +334,11 @@ $saveUrl = '/applications/draft';
                             <span>Reference: <?= $escape($applicationNumber) ?></span>
                         <?php endif; ?>
                     </div>
+                    <?php if ($isCorrection): ?>
+                        <div class="application-notice" role="status">
+                            Your application needs corrections. Review the comments in your application history, update the requested information or documents, then resubmit for review.
+                        </div>
+                    <?php endif; ?>
                 </div>
             </header>
 
@@ -857,7 +864,7 @@ $saveUrl = '/applications/draft';
                                 type="submit"
                                 class="btn btn-primary"
                                 id="submit-application"
-                                formaction="/applications"
+                                formaction="<?= $escape($submissionUrl) ?>"
                                 formnovalidate
                                 hidden
                             >

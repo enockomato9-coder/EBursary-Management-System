@@ -41,7 +41,7 @@ final class StudentApplicationController
         );
 
         if ($existing) {
-            if ($existing['status'] !== 'draft') {
+            if (!in_array($existing['status'], ['draft', 'incomplete', 'returned'], true)) {
                 http_response_code(409);
                 exit('You already submitted an application for this period.');
             }
@@ -79,7 +79,7 @@ final class StudentApplicationController
             exit('Application not found.');
         }
 
-        if ($application['status'] !== 'draft') {
+        if (!in_array($application['status'], ['draft', 'incomplete', 'returned'], true)) {
             http_response_code(409);
             exit('This application can no longer be edited.');
         }
@@ -164,7 +164,10 @@ final class StudentApplicationController
             (int) $user['id']
         );
 
-        if (!$application || $application['status'] !== 'draft') {
+        if (
+            !$application ||
+            !in_array($application['status'], ['draft', 'incomplete', 'returned'], true)
+        ) {
             http_response_code(403);
             exit('This draft cannot be edited.');
         }
@@ -201,7 +204,7 @@ final class StudentApplicationController
                  SET requested_amount = :requested_amount
                  WHERE id = :application_id
                    AND student_id = :student_id
-                   AND status = 'draft'"
+                   AND status IN ('draft', 'incomplete', 'returned')"
             );
 
             $updateApplication->execute([
@@ -1638,6 +1641,16 @@ final class StudentApplicationController
 
     public function submit(): void
     {
+        $this->processSubmission(false);
+    }
+
+    public function submitCorrection(): void
+    {
+        $this->processSubmission(true);
+    }
+
+    private function processSubmission(bool $correction): void
+    {
         $user = $this->requireStudent();
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
@@ -1666,9 +1679,16 @@ final class StudentApplicationController
             (int) $user['id']
         );
 
-        if (!$application || $application['status'] !== 'draft') {
+        $allowedStatuses = $correction
+            ? ['incomplete', 'returned']
+            : ['draft'];
+
+        if (
+            !$application ||
+            !in_array($application['status'], $allowedStatuses, true)
+        ) {
             http_response_code(409);
-            exit('This application cannot be submitted.');
+            exit('This application cannot be submitted through this action.');
         }
 
         if ($this->postString('declaration') !== '1') {
@@ -1698,9 +1718,12 @@ final class StudentApplicationController
         $periodDates = $period->fetch(PDO::FETCH_ASSOC);
 
         if (
-            !$periodDates ||
-            $periodDates['opening_date'] > date('Y-m-d') ||
-            $periodDates['closing_date'] < date('Y-m-d')
+            !$correction &&
+            (
+                !$periodDates ||
+                $periodDates['opening_date'] > date('Y-m-d') ||
+                $periodDates['closing_date'] < date('Y-m-d')
+            )
         ) {
             http_response_code(409);
             exit('The application period is no longer open for submissions.');
@@ -1713,7 +1736,7 @@ final class StudentApplicationController
             $this->db->beginTransaction();
 
             $lock = $this->db->prepare(
-                'SELECT status, student_id
+                'SELECT status, student_id, review_cycle
                  FROM applications
                  WHERE id = :application_id
                  FOR UPDATE'
@@ -1724,7 +1747,7 @@ final class StudentApplicationController
             if (
                 !$lockedApplication ||
                 (int) $lockedApplication['student_id'] !== (int) $user['id'] ||
-                $lockedApplication['status'] !== 'draft'
+                !in_array($lockedApplication['status'], $allowedStatuses, true)
             ) {
                 $this->db->rollBack();
                 http_response_code(409);
@@ -1770,19 +1793,25 @@ final class StudentApplicationController
                 ),
             ]);
 
+            $submissionDateUpdate = $correction
+                ? ''
+                : ', submission_date = CURRENT_TIMESTAMP';
             $update = $this->db->prepare(
                 "UPDATE applications
                  SET requested_amount = :requested_amount,
                      status = 'submitted',
-                     submission_date = CURRENT_TIMESTAMP
+                     review_cycle = review_cycle + :cycle_increment
+                     {$submissionDateUpdate}
                  WHERE id = :application_id
                    AND student_id = :student_id
-                   AND status = 'draft'"
+                   AND status = :previous_status"
             );
             $update->execute([
                 'requested_amount' => $this->postString('requested_amount') ?: null,
+                'cycle_increment' => $correction ? 1 : 0,
                 'application_id' => $applicationId,
                 'student_id' => $user['id'],
+                'previous_status' => $lockedApplication['status'],
             ]);
 
             if ($update->rowCount() !== 1) {
@@ -1793,12 +1822,16 @@ final class StudentApplicationController
                 "INSERT INTO application_status_history
                     (application_id, previous_status, new_status, changed_by, remarks)
                  VALUES
-                    (:application_id, 'draft', 'submitted', :changed_by,
-                     'Student submitted the application.')"
+                    (:application_id, :previous_status, 'submitted', :changed_by,
+                     :remarks)"
             );
             $history->execute([
                 'application_id' => $applicationId,
+                'previous_status' => $lockedApplication['status'],
                 'changed_by' => $user['id'],
+                'remarks' => $correction
+                    ? 'Student corrected and resubmitted the application.'
+                    : 'Student submitted the application.',
             ]);
 
             $progress = $this->db->prepare(
@@ -1837,8 +1870,10 @@ final class StudentApplicationController
             Notifications::create(
                 $this->db,
                 (int) $user['id'],
-                'Application submitted',
-                'Your bursary application has been submitted successfully.'
+                $correction ? 'Application resubmitted' : 'Application submitted',
+                $correction
+                    ? 'Your corrected application has been resubmitted for review.'
+                    : 'Your bursary application has been submitted successfully.'
             );
             $this->notifyAssignedReviewers(
                 (int) $application['programme_id'],
