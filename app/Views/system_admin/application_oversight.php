@@ -40,13 +40,20 @@ $escape = static fn ($value): string => htmlspecialchars(
             <?php else: ?>
                 <div class="applications-table-wrapper">
                     <table class="applications-table">
-                        <thead><tr><th>Application</th><th>Student</th><th>Programme / Period</th><th>Requested</th><th>Allocated</th><th>Status</th></tr></thead>
+                        <thead><tr><th>Application</th><th>Student</th><th>Programme / Period</th><th>Residence</th><th>Requested</th><th>Allocated</th><th>Status</th></tr></thead>
                         <tbody>
                         <?php foreach ($applications as $application): ?>
                             <tr>
                                 <td><?= $escape($application['application_number']) ?></td>
                                 <td><?= $escape($application['student_name']) ?></td>
                                 <td><?= $escape($application['programme_name']) ?><br><small><?= $escape($application['period_name']) ?></small></td>
+                                <td>
+                                    <?= $escape($application['residence_ward'] ?: '—') ?><br>
+                                    <small>
+                                        <?= $escape($application['residence_constituency'] ?: '—') ?>,
+                                        <?= $escape($application['residence_county'] ?: '—') ?>
+                                    </small>
+                                </td>
                                 <td><?= $escape($application['requested_amount'] ?? '—') ?></td>
                                 <td><?= $escape($application['allocated_amount'] ?? '—') ?></td>
                                 <td><?= $escape(ucwords(str_replace('_', ' ', $application['status']))) ?></td>

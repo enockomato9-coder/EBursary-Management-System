@@ -828,11 +828,18 @@ final class SystemAdminController
             'SELECT a.id, a.application_number, a.requested_amount,
                     a.allocated_amount, a.status, a.submission_date,
                     ap.period_name, bp.name AS programme_name,
-                    u.full_name AS student_name
+                    u.full_name AS student_name,
+                    c.name AS residence_county,
+                    co.name AS residence_constituency,
+                    w.name AS residence_ward
              FROM applications a
              INNER JOIN application_periods ap ON ap.id = a.period_id
              INNER JOIN bursary_programmes bp ON bp.id = ap.programme_id
              INNER JOIN users u ON u.id = a.student_id
+             LEFT JOIN application_residences res ON res.application_id = a.id
+             LEFT JOIN counties c ON c.id = res.county_id
+             LEFT JOIN constituencies co ON co.id = res.constituency_id
+             LEFT JOIN wards w ON w.id = res.ward_id
              ORDER BY a.updated_at DESC, a.id DESC
              LIMIT 500'
         )->fetchAll(PDO::FETCH_ASSOC);

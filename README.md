@@ -67,7 +67,7 @@ EPay can be developed and tested in GitHub Codespaces with the same native PHP s
 5. Run migrations only against the reviewed disposable database.
 6. Start the application with `php -S 0.0.0.0:8000 -t public` and forward port 8000. If `/login` returns 404, confirm the PHP server is running with `public/` as its document root; an external private Codespaces URL may also require GitHub sign-in.
 
-The earlier audit applied migrations 01 through 09 to a fresh disposable MariaDB 10.11 database and ran database-backed HTTP workflows. The later application, messaging, reviewer-cycle, case-management and announcement migrations have been parsed in dry-run mode; database-backed verification of migrations 10 through 16 is still required. See [the project audit](./docs/PROJECT_AUDIT.md) for precise results and remaining limits.
+The earlier audit applied migrations 01 through 09 to a fresh disposable MariaDB 10.11 database and ran database-backed HTTP workflows. Migrations 10 through 17 have passed SQL dry-run parsing, and the geography importer has SQLite-backed coverage; migrations 10 through 17 still require verification against an isolated MariaDB/MySQL database. See [the project audit](./docs/PROJECT_AUDIT.md) for precise results and remaining limits.
 
 ## Getting a local demonstration ready
 
@@ -128,9 +128,23 @@ PHP syntax checks can be run with `C:\xampp\php\php.exe -l <file>`. For local br
 - Browser automation was not available in the Codespaces environment; see the audit for database and HTTP test results.
 
 The application requires a populated, authoritative county/constituency/ward
-lookup before students can complete location selection. The repository does not
-yet ship verified nationwide boundary records; do not treat demo geographies as
-official administrative data.
+lookup before students can complete location selection. The pinned Kenyan
+electoral geography source records are vendored under
+[`database/data/kenya-regions/`](./database/data/kenya-regions/), with source
+attribution, MIT licence, provenance and documented unresolved conflicts.
+After reviewing and applying migration 17, import them with:
+
+```sh
+php database/migrate.php --dry-run
+php database/migrate.php
+php database/import_kenya_geography.php
+```
+
+The importer preserves internal geographic IDs, validates all 47 counties,
+290 electoral constituencies and 1,450 County Assembly wards, and rolls back
+if it finds unmatched rows or invalid parent relationships. Back up and inspect
+the target database first; do not apply the migration to production without a
+reviewed migration history and an approved backup.
 
 ## Project structure
 

@@ -100,7 +100,7 @@ $selected = static fn ($value, $current): string =>
                 </select>
             </div>
             <div class="form-group">
-                <label for="constituency_id">Constituency (optional)</label>
+                <label for="constituency_id">Electoral constituency (optional)</label>
                 <select id="constituency_id" name="constituency_id">
                     <option value="">Select constituency</option>
                     <?php foreach ($constituencies as $constituency): ?>
@@ -111,7 +111,7 @@ $selected = static fn ($value, $current): string =>
                 </select>
             </div>
             <div class="form-group">
-                <label for="ward_id">Ward (optional)</label>
+                <label for="ward_id">County Assembly ward (optional)</label>
                 <select id="ward_id" name="ward_id">
                     <option value="">Select ward</option>
                     <?php foreach ($wards as $ward): ?>

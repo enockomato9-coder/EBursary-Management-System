@@ -46,6 +46,11 @@ $escape = static fn ($value): string => htmlspecialchars(
                 <p><strong>Course:</strong> <?= $escape($application['course'] ?: 'Not provided') ?></p>
                 <p><strong>Study level:</strong> <?= $escape($application['study_level'] ?: 'Not provided') ?></p>
                 <p><strong>Year:</strong> <?= $escape($application['year_of_study'] ?: 'Not provided') ?></p>
+                <p><strong>Residence:</strong>
+                    <?= $escape($application['residence_ward'] ?: 'Ward not provided') ?>,
+                    <?= $escape($application['residence_constituency'] ?: 'Constituency not provided') ?>,
+                    <?= $escape($application['residence_county'] ?: 'County not provided') ?>
+                </p>
                 <p><strong>Requested:</strong> KSh <?= number_format((float) $application['requested_amount'], 2) ?></p>
             </article>
 

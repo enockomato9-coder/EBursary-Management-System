@@ -407,6 +407,9 @@ final class ReviewController
                     u.full_name AS student_name, u.email AS student_email,
                     sp.institution_name, sp.course, sp.study_level,
                     sp.year_of_study, sp.phone,
+                    rc.name AS residence_county,
+                    rco.name AS residence_constituency,
+                    rw.name AS residence_ward,
                     CASE
                         WHEN ws.stage_order = (
                             SELECT MIN(ws2.stage_order)
@@ -449,6 +452,10 @@ final class ReviewController
                 AND wsa.is_active = 1
              INNER JOIN student_profiles sp ON sp.user_id = a.student_id
              INNER JOIN users u ON u.id = a.student_id
+             LEFT JOIN application_residences res ON res.application_id = a.id
+             LEFT JOIN counties rc ON rc.id = res.county_id
+             LEFT JOIN constituencies rco ON rco.id = res.constituency_id
+             LEFT JOIN wards rw ON rw.id = res.ward_id
              WHERE a.id = :application_id
                 AND (
                     (

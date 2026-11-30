@@ -53,6 +53,7 @@ The seed creates programmes, periods, workflow stages, reviewer assignments, doc
 - Migration 14 adds a review-cycle number to applications and reviews so document corrections can be reviewed again without losing earlier review records.
 - Migration 15 adds student complaint/appeal case records and status history, with case conversations linked to the private messaging schema.
 - Migration 16 adds persistent system announcements; publication creates in-app notifications for the selected audience.
+- Migration 17 adds the Kenya country root, official county/constituency/ward code fields, direct ward-to-county ancestry, and composite location constraints on application residences. It does not delete or renumber existing geographic records.
 - Application-period availability is derived from its opening and closing dates rather than stored as a second, potentially stale status.
 - Workflow stages are the canonical workflow definition; the former JSON workflow configuration and free-text review stage duplicate have been removed.
 - Applications reference student profiles, and composite location constraints prevent a student's county, constituency, and ward from disagreeing.
@@ -76,3 +77,80 @@ MariaDB rejected the original location-chain and programme-scope `CHECK` express
 Location scope is also enforced by application-layer validation and role/assignment checks. The migration does not depend on unsupported `OR`/`IS NULL` `CHECK` expressions.
 
 For a database where migration 07 is recorded `failed`, inspect the existing schema before recovery. Do not delete the migration tracking row or rerun partial DDL blindly. Back up the database and use a database-specific repair plan.
+
+## Kenyan electoral geography (migration 17)
+
+The project vendors the pinned records from
+[`nicanor-korir/kenya-regions`](https://github.com/nicanor-korir/kenya-regions),
+commit `7d6ed81ef158392137a983240499019ce074e229`. Review
+[`data/kenya-regions/SOURCE.md`](./data/kenya-regions/SOURCE.md) for IEBC/OCHA
+provenance, MIT attribution, distinct official/ISO/P-code schemes, and the 27
+unresolved source conflicts. The imported hierarchy is electoral counties,
+constituencies and County Assembly wards—not administrative sub-counties.
+
+Before migration 17 on an existing database, take and verify a backup and run
+this read-only preflight. It identifies application residence rows whose
+existing county, constituency and ward references would violate the composite
+constraints. A nonzero result must be investigated and handled through a
+reviewed, database-specific migration; do not delete or silently rewrite those
+application records to make the migration pass.
+
+```sql
+SELECT COUNT(*) AS inconsistent_application_residences
+FROM application_residences r
+LEFT JOIN constituencies co ON co.id = r.constituency_id
+LEFT JOIN wards w ON w.id = r.ward_id
+WHERE
+    (r.constituency_id IS NOT NULL AND r.county_id IS NOT NULL
+     AND (co.id IS NULL OR co.county_id <> r.county_id))
+ OR (r.ward_id IS NOT NULL
+     AND (r.county_id IS NULL OR r.constituency_id IS NULL
+          OR co.id IS NULL OR w.id IS NULL
+          OR co.county_id <> r.county_id
+          OR w.constituency_id <> r.constituency_id));
+```
+
+In a disposable reviewed development/test database, first inspect migration
+history, run `php database/migrate.php --dry-run`, then apply pending
+migrations. Import the geography with:
+
+```sh
+php database/import_kenya_geography.php
+```
+
+The import uses a transaction, prepared statements and an idempotent
+source-code/name matching strategy. It adopts existing matching rows without
+changing their IDs, updates their canonical source attributes, and never
+deletes unmatched rows. It fails and rolls back unless the database contains
+exactly 47 counties, 290 constituencies and 1,450 wards with complete unique
+codes, valid country/county/constituency ancestry, and the expected number of
+children for every parent. Unmatched existing geography is reported by the
+exact-count failure and must be reviewed rather than removed.
+
+After import, verify the results directly:
+
+```sql
+SELECT
+    (SELECT COUNT(*) FROM counties) AS counties,
+    (SELECT COUNT(*) FROM constituencies) AS constituencies,
+    (SELECT COUNT(*) FROM wards) AS wards;
+
+SELECT COUNT(*) AS invalid_ward_ancestry
+FROM wards w
+JOIN constituencies co ON co.id = w.constituency_id
+WHERE w.county_id <> co.county_id;
+```
+
+The expected results are `47`, `290`, `1450`, and `0`. The importer reports
+the 27 source disagreements without resolving them; the preserved records and
+conflict list remain available under `database/data/kenya-regions/`.
+
+The database-independent importer, relationship, preservation, idempotency,
+student-form and administrative-filter checks run with:
+
+```sh
+php tests/kenyan_geography_importer.php
+```
+
+This SQLite fixture test does not apply the MariaDB migration or confirm counts
+in a configured application database.

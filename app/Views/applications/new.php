@@ -504,19 +504,39 @@ $submissionUrl = $isCorrection ? '/applications/resubmit' : '/applications';
                                 <div class="application-form-grid">
 
                                     <div class="application-field">
-                                        <label for="county_id">County ID <span class="required-mark">*</span></label>
-                                        <input type="number" id="county_id" name="county_id" min="1" value="<?= $fieldValue('county_id') ?>" required>
-                                        <small>Select the county ID from your official records.</small>
+                                        <label for="county_id">County <span class="required-mark">*</span></label>
+                                        <select id="county_id" name="county_id" required>
+                                            <option value="">Select county</option>
+                                            <?php foreach ($counties as $county): ?>
+                                                <option value="<?= (int) $county['id'] ?>"<?= $isSelected('county_id', (string) $county['id']) ?>>
+                                                    <?= $escape($county['name']) ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
                                     </div>
 
                                     <div class="application-field">
-                                        <label for="constituency_id">Constituency ID <span class="required-mark">*</span></label>
-                                        <input type="number" id="constituency_id" name="constituency_id" min="1" value="<?= $fieldValue('constituency_id') ?>" required>
+                                        <label for="constituency_id">Electoral constituency <span class="required-mark">*</span></label>
+                                        <select id="constituency_id" name="constituency_id" required>
+                                            <option value="">Select constituency</option>
+                                            <?php foreach ($constituencies as $constituency): ?>
+                                                <option value="<?= (int) $constituency['id'] ?>" data-county-id="<?= (int) $constituency['county_id'] ?>"<?= $isSelected('constituency_id', (string) $constituency['id']) ?>>
+                                                    <?= $escape($constituency['name']) ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
                                     </div>
 
                                     <div class="application-field">
-                                        <label for="ward_id">Ward ID <span class="required-mark">*</span></label>
-                                        <input type="number" id="ward_id" name="ward_id" min="1" value="<?= $fieldValue('ward_id') ?>" required>
+                                        <label for="ward_id">County Assembly ward <span class="required-mark">*</span></label>
+                                        <select id="ward_id" name="ward_id" required>
+                                            <option value="">Select ward</option>
+                                            <?php foreach ($wards as $ward): ?>
+                                                <option value="<?= (int) $ward['id'] ?>" data-constituency-id="<?= (int) $ward['constituency_id'] ?>"<?= $isSelected('ward_id', (string) $ward['id']) ?>>
+                                                    <?= $escape($ward['name']) ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
                                     </div>
 
                                     <div class="application-field">
@@ -899,6 +919,33 @@ $submissionUrl = $isCorrection ? '/applications/resubmit' : '/applications';
     const nextButton = document.getElementById('next-step');
     const submitButton = document.getElementById('submit-application');
     const form = document.getElementById('application-form');
+    const countySelect = document.getElementById('county_id');
+    const constituencySelect = document.getElementById('constituency_id');
+    const wardSelect = document.getElementById('ward_id');
+
+    function filterLocationOptions(select, parentAttribute, parentId) {
+        Array.from(select.options).forEach((option, index) => {
+            if (index > 0) {
+                option.hidden = option.dataset[parentAttribute] !== parentId;
+            }
+        });
+        if (select.selectedOptions[0]?.hidden) {
+            select.value = '';
+        }
+    }
+
+    countySelect.addEventListener('change', () => {
+        constituencySelect.value = '';
+        wardSelect.value = '';
+        filterLocationOptions(constituencySelect, 'countyId', countySelect.value);
+        filterLocationOptions(wardSelect, 'constituencyId', '');
+    });
+    constituencySelect.addEventListener('change', () => {
+        wardSelect.value = '';
+        filterLocationOptions(wardSelect, 'constituencyId', constituencySelect.value);
+    });
+    filterLocationOptions(constituencySelect, 'countyId', countySelect.value);
+    filterLocationOptions(wardSelect, 'constituencyId', constituencySelect.value);
 
     function showStep(step) {
         currentStep = Math.max(1, Math.min(totalSteps, step));

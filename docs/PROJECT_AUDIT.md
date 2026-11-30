@@ -1,8 +1,8 @@
 # EPay Project Audit
 
-Audit date: 2026-11-27
+Audit date: 2026-11-30
 Repository: `enockomato9-coder/EPay`
-Branch: `epay-completion`
+Branch: `epay-final-completion`
 
 ## Architecture
 
@@ -104,23 +104,21 @@ migrations 01 through 09; and `git diff --check` passed.
 
 ## Remaining constraints
 
-- Formal complaint and appeal case management is not implemented.
-- Appeals, support and email/push delivery are not implemented. Notifications
-  are in-app only.
+- Email/push notification delivery and failed-login event monitoring are not
+  implemented; notifications are in-app only.
 - Administrator access is role-wide: the schema has reviewer-stage assignments
   but no administrator county/constituency scope assignment. County-specific
   administrator authorization must be added before production use.
 - Reviewer workflow supports one active reviewer per stage; consensus review
   is not implemented. The administrator records a decision after reviewer
   recommendations.
-- Only fictional seed geographic data is supplied. Production-scale jurisdiction
-  data is not included; demo geographies are not official administrative data.
-- Non-student profile editing, failed-login event monitoring, password recovery,
-  and a granular role-permission matrix are not implemented.
+- Non-student profile editing, password recovery and a granular role-permission
+  matrix are not implemented.
 - Browser-level responsive checks were not available. Manual sidebar
   interaction and XAMPP/Apache behavior still need visual confirmation.
-- This verification used a disposable local MariaDB instance, not XAMPP or a
-  production database.
+- Migrations 10 through 17 and their complete database-backed workflows still
+  require verification against an isolated MariaDB/MySQL database. The older
+  01–09 verification below is not evidence that these later migrations ran.
 
 ## Handover
 
@@ -200,9 +198,9 @@ backup and migration-history review.
   MariaDB/MySQL server. Migration 15 was not applied to MySQL and staff
   case-update transactions, browser interactions and attachment transfer
   remain unverified against the live database driver.
-- Verified nationwide electoral/administrative geography is still not
-  available in the repository. Do not treat its fictional seed geography as
-  authoritative; finding and documenting an authoritative source remains open.
+- At the time of this earlier audit, a suitable nationwide dataset had not yet
+  been found. The dataset, provenance and importer status are documented in the
+  later Kenyan geography follow-up below.
 - The [official IEBC website](https://www.iebc.or.ke/) links a document titled
   [Physical Locations of Constituency Offices in Kenya (290 Constituencies)](https://www.iebc.or.ke/docs/Physical_Locations_of_Constituency_Offices_in_Kenya_290_Constituencies.pdf).
   This supports the constituency count but is an office-location document,
@@ -247,3 +245,54 @@ backup and migration-history review.
   dry-run parsed migrations 01 through 16, and `git diff --check` passed.
 - MySQL migration application and browser-level announcement delivery remain
   unverified because this runtime lacks `pdo_mysql` and a database server.
+
+## Kenyan electoral geography follow-up
+
+- Vendored source records for Kenya, counties, constituencies and wards from
+  `nicanor-korir/kenya-regions` at commit
+  `7d6ed81ef158392137a983240499019ce074e229`, including its MIT licence,
+  source notes, the IEBC hierarchy CSV and the original 27-conflict report.
+  See [`database/data/kenya-regions/SOURCE.md`](../database/data/kenya-regions/SOURCE.md).
+- Added forward-only migration 17. It creates the Kenya country root, adds
+  text official-code, ISO and P-code fields, records county ancestry on wards,
+  and adds composite foreign keys for ward and application-residence lineage.
+  Existing location IDs and application records are not deleted or renumbered.
+- Added a transactional, prepared-statement importer. It matches existing
+  geographic rows by source codes, p-codes, canonical names and published
+  aliases; keeps matching row IDs; refuses to delete unmatched rows; and
+  validates exact totals, unique codes, all parent relationships and per-parent
+  child counts before commit.
+- Connected the hierarchy to student registration, profile editing and
+  application draft/correction forms. Server-side checks now validate
+  constituency→county and ward→constituency→county relationships, including on
+  draft saves. Administrator application/report views filter by dependent
+  geographic selections; reviewer, administrator and national oversight views
+  display application residence names.
+- `php tests/kenyan_geography_importer.php` passed against an isolated
+  in-memory SQLite fixture. It imported 47/290/1,450 records, verified
+  ancestry and 27 unresolved conflicts, preserved existing Nairobi/profile/
+  application IDs, passed a second import without duplication, and confirmed
+  rollback when an unmatched legacy county prevented exact counts. It also
+  accepted a valid application geography and rejected wrong-parent draft and
+  submission locations.
+- The same fixture exercised the administrator application-list and report
+  controllers with a county→constituency→ward filter, verifying the returned
+  application, student, and rendered location report.
+  Registration and profile templates were rendered with dependent selections
+  and their county/constituency data bindings checked; registration's server
+  validator accepted valid ancestry and rejected a mismatched chain.
+- Pinned JSON/CSV code-and-parent consistency checks, SHA-256 verification,
+  PHP syntax checks for changed PHP files, `php database/migrate.php --dry-run`
+  (migrations 01–17), and `git diff --check` passed.
+- The actual import and migration have **not** been run against MariaDB/MySQL
+  in this Codespace: PHP has SQLite support but no `pdo_mysql` extension or
+  database server. Do not claim a live database has the nationwide counts
+  until the documented migration and importer are run on a reviewed disposable
+  MySQL/MariaDB database and the SQL count/ancestry checks are verified.
+- The import CLI was checked and stopped before connecting because `pdo_mysql`
+  is unavailable. Migration 17's dry-run only verifies SQL parsing; it does not
+  apply the DDL or verify live-database records.
+- The reference's structured JSON names are used as published; the source CSV
+  is cross-checked for code coverage and parent codes. Differences in names
+  are not locally reconciled. The 27 disagreements against the IEBC boundary
+  cross-check remain explicitly recorded and unresolved.

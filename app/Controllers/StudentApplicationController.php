@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use PDO;
+use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
 use App\Support\Notifications;
@@ -128,10 +129,26 @@ final class StudentApplicationController
         $old['requested_amount'] = $application['requested_amount'] ?? '';
 
         $uploadedDocuments = $this->findApplicationDocuments((int) $applicationId);
+        [$counties, $constituencies, $wards] = $this->loadLocations();
         $errors = [];
         $csrfToken = $this->csrfToken();
 
         require dirname(__DIR__) . '/Views/applications/new.php';
+    }
+
+    private function loadLocations(): array
+    {
+        $counties = $this->db->query(
+            'SELECT id, name FROM counties ORDER BY name'
+        )->fetchAll(PDO::FETCH_ASSOC);
+        $constituencies = $this->db->query(
+            'SELECT id, county_id, name FROM constituencies ORDER BY name'
+        )->fetchAll(PDO::FETCH_ASSOC);
+        $wards = $this->db->query(
+            'SELECT id, constituency_id, name FROM wards ORDER BY name'
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        return [$counties, $constituencies, $wards];
     }
 
     public function saveDraft(): void
@@ -324,6 +341,47 @@ final class StudentApplicationController
             $data['constituency_id'] ?? ''
         );
         $wardId = $this->optionalLookupId('wards', $data['ward_id'] ?? '');
+
+        if ($constituencyId !== null) {
+            $constituency = $this->db->prepare(
+                'SELECT id FROM constituencies
+                 WHERE id = :id AND county_id = :county_id'
+            );
+            $constituency->execute([
+                'id' => $constituencyId,
+                'county_id' => $countyId,
+            ]);
+            if ($countyId === null || !$constituency->fetchColumn()) {
+                throw new InvalidArgumentException(
+                    'Select a constituency within the chosen county.'
+                );
+            }
+        }
+
+        if ($wardId !== null) {
+            $ward = $this->db->prepare(
+                'SELECT w.id
+                 FROM wards w
+                 INNER JOIN constituencies co ON co.id = w.constituency_id
+                 WHERE w.id = :ward_id
+                   AND co.id = :constituency_id
+                   AND co.county_id = :county_id'
+            );
+            $ward->execute([
+                'ward_id' => $wardId,
+                'constituency_id' => $constituencyId,
+                'county_id' => $countyId,
+            ]);
+            if (
+                $constituencyId === null ||
+                $countyId === null ||
+                !$ward->fetchColumn()
+            ) {
+                throw new InvalidArgumentException(
+                    'Select a ward within the chosen constituency and county.'
+                );
+            }
+        }
 
         $statement = $this->db->prepare(
             'INSERT INTO application_residences
@@ -771,10 +829,16 @@ final class StudentApplicationController
 
     private function optionalLookupId(string $table, mixed $value): ?int
     {
-        $id = $this->optionalInteger($value);
-
-        if ($id === null) {
+        if ($value === null || $value === '') {
             return null;
+        }
+
+        if (!is_string($value) && !is_int($value)) {
+            throw new InvalidArgumentException('A selected location is not valid.');
+        }
+        $id = filter_var($value, FILTER_VALIDATE_INT);
+        if ($id === false || $id < 1) {
+            throw new InvalidArgumentException('A selected location is not valid.');
         }
 
         $allowed = ['counties', 'constituencies', 'wards'];
