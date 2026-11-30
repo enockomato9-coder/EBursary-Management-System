@@ -18,7 +18,7 @@ EPay is an academic demonstration prototype for digitizing bursary applications 
 - Private inbox and sent folders, role-scoped direct/support conversations, message attachments, unread counts, read tracking and notifications.
 - Student complaints and rejected-application appeals with staff assignment, private linked conversations, status history, notifications and administrator/system-administrator queues.
 - Administrator programme, period, eligibility, required-document, geographic-scope and budget configuration, as well as application decisions, reviewer assignments, allocations and reports.
-- System administrator user/role updates, non-secret settings and audit/security activity views.
+- System administrator user/role updates, programme/workflow and reviewer-assignment configuration, non-secret settings and audit/security activity views.
 
 Application documents are stored under `storage/private/uploads/`, outside the public document root. The application does not transfer money.
 

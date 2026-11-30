@@ -819,8 +819,10 @@ final class AdministratorController
             exit;
         }
         $statement = $this->db->prepare(
-            "SELECT id, full_name FROM users
-             WHERE id = :id AND role = 'administrator' AND is_active = 1
+            "SELECT id, full_name, role FROM users
+             WHERE id = :id
+               AND role IN ('administrator', 'system_admin')
+               AND is_active = 1
              LIMIT 1"
         );
         $statement->execute(['id' => $userId]);

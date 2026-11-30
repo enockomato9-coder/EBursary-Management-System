@@ -221,3 +221,6 @@ backup and migration-history review.
   `#7138C8` purples.
 - Database-backed validation and browser rendering for these views remain
   pending; this runtime still has SQLite only.
+- Enabled system administrators to use the administrator programme/workflow
+  and reviewer-assignment configuration screens, and replaced the disabled
+  system-navigation placeholder with those working routes.
