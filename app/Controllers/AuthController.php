@@ -1,5 +1,4 @@
 <?php
-
 declare(strict_types=1);
 
 namespace App\Controllers;
@@ -24,7 +23,6 @@ final class AuthController
             );
         }
 
-        // Check whether an authenticated session has expired.
         $this->enforceSessionTimeout();
     }
 
@@ -291,9 +289,16 @@ final class AuthController
                 $identity = strtolower(trim((string) (
                     $_POST['identifier'] ?? $_POST['email'] ?? ''
                 )));
+
                 $password = (string) ($_POST['password'] ?? '');
-                $validIdentity = filter_var($identity, FILTER_VALIDATE_EMAIL)
-                    || preg_match('/\A[a-z0-9][a-z0-9._-]{2,79}\z/', $identity);
+
+                $validIdentity = filter_var(
+                    $identity,
+                    FILTER_VALIDATE_EMAIL
+                ) || preg_match(
+                    '/\A[a-z0-9][a-z0-9._-]{2,79}\z/',
+                    $identity
+                );
 
                 if (
                     !$validIdentity ||
@@ -306,9 +311,10 @@ final class AuthController
                         $statement = $this->db->prepare(
                             'SELECT id, full_name, email, password_hash,
                                     role, is_active, must_change_password
-                             FROM users
-                             WHERE email = :email OR username = :username
-                             LIMIT 1'
+                            FROM users
+                            WHERE (email = :email OR username = :username)
+                            AND deleted_at IS NULL
+                            LIMIT 1'
                         );
 
                         $statement->execute([
@@ -334,10 +340,10 @@ final class AuthController
                             $_SESSION['user_name'] = $user['full_name'];
                             $_SESSION['user_role'] = $user['role'];
                             $_SESSION['last_activity'] = time();
+
                             $_SESSION['must_change_password'] =
                                 (bool) $user['must_change_password'];
 
-                            // Generate a new CSRF token after login.
                             $_SESSION['csrf_token'] =
                                 bin2hex(random_bytes(32));
 
@@ -355,7 +361,8 @@ final class AuthController
                                 $update = $this->db->prepare(
                                     'UPDATE users
                                      SET password_hash = :password_hash
-                                     WHERE id = :id'
+                                     WHERE id = :id
+                                       AND deleted_at IS NULL'
                                 );
 
                                 $update->execute([
@@ -400,24 +407,34 @@ final class AuthController
                 $errors[] = 'Your session expired. Please try again.';
             } else {
                 $name = trim((string) ($_POST['full_name'] ?? ''));
+
                 if ($name === '' || $this->textLength($name) > 150) {
                     $errors[] = 'Enter a valid full name.';
                 } else {
                     $statement = $this->db->prepare(
-                        'UPDATE users SET full_name = :full_name WHERE id = :id'
+                        'UPDATE users
+                         SET full_name = :full_name
+                         WHERE id = :id
+                           AND deleted_at IS NULL'
                     );
+
                     $statement->execute([
                         'full_name' => $name,
                         'id' => $user['id'],
                     ]);
+
                     $_SESSION['user_name'] = $name;
                     $_SESSION['success'] = 'Your profile was updated.';
+
                     $this->redirect('/account/profile');
                 }
             }
         }
 
-        $user['full_name'] = trim((string) ($_POST['full_name'] ?? $user['full_name']));
+        $user['full_name'] = trim(
+            (string) ($_POST['full_name'] ?? $user['full_name'])
+        );
+
         $this->render('account/profile', [
             'user' => $user,
             'errors' => $errors,
@@ -429,6 +446,7 @@ final class AuthController
     {
         $user = $this->requireActiveUser();
         $errors = [];
+
         $required = (bool) ($user['must_change_password'] ?? false);
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
@@ -436,46 +454,81 @@ final class AuthController
                 http_response_code(419);
                 $errors[] = 'Your session expired. Please try again.';
             } else {
-                $currentPassword = (string) ($_POST['current_password'] ?? '');
-                $newPassword = (string) ($_POST['new_password'] ?? '');
-                $confirmPassword = (string) ($_POST['confirm_password'] ?? '');
+                $currentPassword = (string) (
+                    $_POST['current_password'] ?? ''
+                );
+
+                $newPassword = (string) (
+                    $_POST['new_password'] ?? ''
+                );
+
+                $confirmPassword = (string) (
+                    $_POST['confirm_password'] ?? ''
+                );
+
                 if (
-                    !password_verify($currentPassword, (string) $user['password_hash'])
+                    !password_verify(
+                        $currentPassword,
+                        (string) $user['password_hash']
+                    )
                 ) {
                     $errors[] = 'The current password is incorrect.';
                 }
-                if (strlen($newPassword) < 12 || strlen($newPassword) > 72) {
-                    $errors[] = 'The new password must be between 12 and 72 characters.';
+
+                if (
+                    strlen($newPassword) < 12 ||
+                    strlen($newPassword) > 72
+                ) {
+                    $errors[] =
+                        'The new password must be between 12 and 72 characters.';
                 }
+
                 if ($newPassword !== $confirmPassword) {
                     $errors[] = 'The new passwords do not match.';
                 }
+
                 if (
                     $currentPassword !== '' &&
                     hash_equals($currentPassword, $newPassword)
                 ) {
-                    $errors[] = 'Choose a password different from your current password.';
+                    $errors[] =
+                        'Choose a password different from your current password.';
                 }
 
                 if ($errors === []) {
                     try {
                         $this->db->beginTransaction();
+
                         $update = $this->db->prepare(
                             'UPDATE users
-                             SET password_hash = :password_hash,
-                                 must_change_password = 0
-                             WHERE id = :id'
+                            SET password_hash = :password_hash,
+                                must_change_password = 0
+                            WHERE id = :id
+                            AND deleted_at IS NULL
+                            AND is_active = 1'
                         );
+
                         $update->execute([
-                            'password_hash' => password_hash($newPassword, PASSWORD_DEFAULT),
+                            'password_hash' => password_hash(
+                                $newPassword,
+                                PASSWORD_DEFAULT
+                            ),
                             'id' => $user['id'],
                         ]);
+
+                        if ($update->rowCount() !== 1) {
+                            throw new RuntimeException(
+                                'The account is no longer active.'
+                            );
+                        }
+
                         $audit = $this->db->prepare(
                             "INSERT INTO audit_logs
                                 (user_id, action, entity_type, entity_id, ip_address)
                              VALUES
                                 (:user_id, 'password_changed', 'user', :entity_id, :ip_address)"
                         );
+
                         $audit->execute([
                             'user_id' => $user['id'],
                             'entity_id' => $user['id'],
@@ -485,18 +538,32 @@ final class AuthController
                                 45
                             ),
                         ]);
+
                         $this->db->commit();
+
                         session_regenerate_id(true);
+
                         unset($_SESSION['must_change_password']);
-                        $_SESSION['success'] = 'Your password was changed.';
+
+                        $_SESSION['success'] =
+                            'Your password was changed.';
+
                         $this->redirect('/dashboard');
+
                     } catch (Throwable $exception) {
                         if ($this->db->inTransaction()) {
                             $this->db->rollBack();
                         }
-                        error_log('EPay password update error: ' . $exception->getMessage());
+
+                        error_log(
+                            'EPay password update error: ' .
+                            $exception->getMessage()
+                        );
+
                         http_response_code(500);
-                        $errors[] = 'Your password could not be changed. Please try again.';
+
+                        $errors[] =
+                            'Your password could not be changed. Please try again.';
                     }
                 }
             }
@@ -510,9 +577,13 @@ final class AuthController
         ]);
     }
 
+    /**
+     * Retrieve the currently authenticated active account.
+     */
     private function requireActiveUser(): array
     {
         $userId = (int) ($_SESSION['user_id'] ?? 0);
+
         if ($userId < 1) {
             $this->redirect('/login');
         }
@@ -522,13 +593,36 @@ final class AuthController
                     must_change_password
              FROM users
              WHERE id = :id
+               AND deleted_at IS NULL
              LIMIT 1'
         );
-        $statement->execute(['id' => $userId]);
+
+        $statement->execute([
+            'id' => $userId,
+        ]);
+
         $user = $statement->fetch(PDO::FETCH_ASSOC);
+
         if (!$user || !(bool) $user['is_active']) {
-            http_response_code(403);
-            exit('Access denied.');
+            $_SESSION = [];
+
+            if (ini_get('session.use_cookies')) {
+                $params = session_get_cookie_params();
+
+                setcookie(session_name(), '', [
+                    'expires' => time() - 42000,
+                    'path' => $params['path'],
+                    'domain' => $params['domain'],
+                    'secure' => $params['secure'],
+                    'httponly' => $params['httponly'],
+                    'samesite' => $params['samesite'] ?? 'Lax',
+                ]);
+            }
+
+            session_destroy();
+
+            header('Location: /login?account=unavailable', true, 303);
+            exit;
         }
 
         return $user;

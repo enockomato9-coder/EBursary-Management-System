@@ -1,5 +1,4 @@
 <?php
-
 declare(strict_types=1);
 
 use App\Core\Router;
@@ -20,7 +19,12 @@ try {
 
     $config = $GLOBALS['app_config'];
 
-    // Authentication controller.
+    /*
+    |--------------------------------------------------------------------------
+    | Authentication controller
+    |--------------------------------------------------------------------------
+    */
+
     $auth = null;
 
     $dispatchAuth = static function (string $action) use (&$auth, $config): void {
@@ -33,7 +37,12 @@ try {
         $auth->{$action}();
     };
 
-    // Dashboard controller.
+    /*
+    |--------------------------------------------------------------------------
+    | Dashboard controller
+    |--------------------------------------------------------------------------
+    */
+
     $dashboard = null;
 
     $dispatchDashboard = static function () use (&$dashboard, $config): void {
@@ -46,10 +55,20 @@ try {
         $dashboard->index();
     };
 
-    // Initialize router.
+    /*
+    |--------------------------------------------------------------------------
+    | Router initialization
+    |--------------------------------------------------------------------------
+    */
+
     $router = new Router();
 
-    // Main entry point.
+    /*
+    |--------------------------------------------------------------------------
+    | Main entry point
+    |--------------------------------------------------------------------------
+    */
+
     $router->get('/', static function (): void {
         if (!empty($_SESSION['user_id'])) {
             header('Location: /dashboard');
@@ -60,7 +79,12 @@ try {
         exit;
     });
 
-    // Registration routes.
+    /*
+    |--------------------------------------------------------------------------
+    | Registration and authentication routes
+    |--------------------------------------------------------------------------
+    */
+
     $router->get('/register', static function () use ($dispatchAuth): void {
         $dispatchAuth('register');
     });
@@ -69,7 +93,6 @@ try {
         $dispatchAuth('register');
     });
 
-    // Login routes.
     $router->get('/login', static function () use ($dispatchAuth): void {
         $dispatchAuth('login');
     });
@@ -77,46 +100,68 @@ try {
     $router->post('/login', static function () use ($dispatchAuth): void {
         $dispatchAuth('login');
     });
+
     $router->get('/account/profile', static function () use ($dispatchAuth): void {
         $dispatchAuth('profile');
     });
+
     $router->post('/account/profile', static function () use ($dispatchAuth): void {
         $dispatchAuth('profile');
     });
+
     $router->get('/account/password/change', static function () use ($dispatchAuth): void {
         $dispatchAuth('changePassword');
     });
+
     $router->post('/account/password/change', static function () use ($dispatchAuth): void {
         $dispatchAuth('changePassword');
     });
+
     $router->get('/settings', static function (): void {
         header('Location: /account/password/change', true, 303);
         exit;
     });
 
-    // Dashboard route.
+    /*
+    |--------------------------------------------------------------------------
+    | Dashboard route
+    |--------------------------------------------------------------------------
+    */
+
     $router->get('/dashboard', static function () use ($dispatchDashboard): void {
         $dispatchDashboard();
     });
-    // Application controller.
+
+    /*
+    |--------------------------------------------------------------------------
+    | Application controller
+    |--------------------------------------------------------------------------
+    */
+
     $applications = null;
 
     $dispatchApplications = static function () use (&$applications, $config): void {
-    if ($applications === null) {
-        $applications = new ApplicationController(
-            Connection::getInstance($config['database'])
-        );
-    }
+        if ($applications === null) {
+            $applications = new ApplicationController(
+                Connection::getInstance($config['database'])
+            );
+        }
 
-    $applications->index();
+        $applications->index();
     };
 
-    // Student applications route.
     $router->get('/applications', static function () use ($dispatchApplications): void {
         $dispatchApplications();
     });
 
+    /*
+    |--------------------------------------------------------------------------
+    | Programme controller
+    |--------------------------------------------------------------------------
+    */
+
     $programmes = null;
+
     $dispatchProgrammes = static function (string $action) use (&$programmes, $config): void {
         if ($programmes === null) {
             $programmes = new ProgrammeController(
@@ -130,11 +175,19 @@ try {
     $router->get('/programmes', static function () use ($dispatchProgrammes): void {
         $dispatchProgrammes('index');
     });
+
     $router->get('/programmes/details', static function () use ($dispatchProgrammes): void {
         $dispatchProgrammes('details');
     });
 
+    /*
+    |--------------------------------------------------------------------------
+    | Student application controller
+    |--------------------------------------------------------------------------
+    */
+
     $studentApplications = null;
+
     $dispatchStudentApplications = static function (string $action) use (
         &$studentApplications,
         $config
@@ -151,17 +204,35 @@ try {
     $router->get('/applications/new', static function () use ($dispatchStudentApplications): void {
         $dispatchStudentApplications('newForm');
     });
+
+    $router->get('/applications/draft', static function () use ($dispatchStudentApplications): void {
+    $dispatchStudentApplications('editDraft');
+    });
+
+    $router->post('/applications/draft', static function () use ($dispatchStudentApplications): void {
+    $dispatchStudentApplications('saveDraft');
+    });
+
     $router->post('/applications', static function () use ($dispatchStudentApplications): void {
         $dispatchStudentApplications('submit');
     });
+
     $router->get('/applications/show', static function () use ($dispatchStudentApplications): void {
         $dispatchStudentApplications('show');
     });
+
     $router->get('/applications/document', static function () use ($dispatchStudentApplications): void {
         $dispatchStudentApplications('downloadDocument');
     });
 
+    /*
+    |--------------------------------------------------------------------------
+    | Student profile controller
+    |--------------------------------------------------------------------------
+    */
+
     $studentProfile = null;
+
     $dispatchStudentProfile = static function (string $action) use (
         &$studentProfile,
         $config
@@ -174,14 +245,23 @@ try {
 
         $studentProfile->{$action}();
     };
+
     $router->get('/profile', static function () use ($dispatchStudentProfile): void {
         $dispatchStudentProfile('edit');
     });
+
     $router->post('/profile', static function () use ($dispatchStudentProfile): void {
         $dispatchStudentProfile('update');
     });
 
+    /*
+    |--------------------------------------------------------------------------
+    | Reviewer controller
+    |--------------------------------------------------------------------------
+    */
+
     $review = null;
+
     $dispatchReview = static function (string $action) use (&$review, $config): void {
         if ($review === null) {
             $review = new ReviewController(
@@ -191,32 +271,47 @@ try {
 
         $review->{$action}();
     };
+
     $router->get('/review/assigned', static function () use ($dispatchReview): void {
         $dispatchReview('assigned');
     });
+
     $router->get('/review/pending', static function () use ($dispatchReview): void {
         $dispatchReview('pending');
     });
+
     $router->get('/review/in-progress', static function () use ($dispatchReview): void {
         $dispatchReview('inProgress');
     });
+
     $router->get('/review/completed', static function () use ($dispatchReview): void {
         $dispatchReview('completed');
     });
+
     $router->get('/review/history', static function () use ($dispatchReview): void {
         $dispatchReview('history');
     });
+
     $router->get('/review/show', static function () use ($dispatchReview): void {
         $dispatchReview('show');
     });
+
     $router->post('/review/submit', static function () use ($dispatchReview): void {
         $dispatchReview('submit');
     });
+
     $router->get('/review/document', static function () use ($dispatchReview): void {
         $dispatchReview('downloadDocument');
     });
 
+    /*
+    |--------------------------------------------------------------------------
+    | Administrator controller
+    |--------------------------------------------------------------------------
+    */
+
     $administrator = null;
+
     $dispatchAdministrator = static function (string $action) use (
         &$administrator,
         $config
@@ -229,41 +324,59 @@ try {
 
         $administrator->{$action}();
     };
+
     $router->get('/admin/applications', static function () use ($dispatchAdministrator): void {
         $dispatchAdministrator('applications');
     });
+
     $router->get('/admin/programmes', static function () use ($dispatchAdministrator): void {
         $dispatchAdministrator('programmes');
     });
+
     $router->post('/admin/programmes/save', static function () use ($dispatchAdministrator): void {
         $dispatchAdministrator('saveProgramme');
     });
+
     $router->post('/admin/programmes/period/save', static function () use ($dispatchAdministrator): void {
         $dispatchAdministrator('savePeriod');
     });
+
     $router->post('/admin/programmes/requirements/save', static function () use ($dispatchAdministrator): void {
         $dispatchAdministrator('saveDocumentRequirement');
     });
+
     $router->post('/admin/applications/decision', static function () use ($dispatchAdministrator): void {
         $dispatchAdministrator('decideApplication');
     });
+
     $router->get('/admin/reviewers', static function () use ($dispatchAdministrator): void {
         $dispatchAdministrator('reviewers');
     });
+
     $router->post('/admin/reviewers/assign', static function () use ($dispatchAdministrator): void {
         $dispatchAdministrator('saveReviewerAssignment');
     });
+
     $router->get('/admin/allocations', static function () use ($dispatchAdministrator): void {
         $dispatchAdministrator('allocations');
     });
+
     $router->post('/admin/allocations/record', static function () use ($dispatchAdministrator): void {
         $dispatchAdministrator('recordAllocation');
     });
+
     $router->get('/admin/reports', static function () use ($dispatchAdministrator): void {
         $dispatchAdministrator('reports');
     });
 
+    /*
+    |--------------------------------------------------------------------------
+    | System Administrator controller
+    |--------------------------------------------------------------------------
+    */
+
     $systemAdmin = null;
+
     $dispatchSystemAdmin = static function (string $action) use (
         &$systemAdmin,
         $config
@@ -276,49 +389,79 @@ try {
 
         $systemAdmin->{$action}();
     };
+
     $router->get('/system/users', static function () use ($dispatchSystemAdmin): void {
         $dispatchSystemAdmin('users');
     });
+
     $router->get('/system/users/view', static function () use ($dispatchSystemAdmin): void {
         $dispatchSystemAdmin('userDetails');
     });
+
     $router->post('/system/users/create', static function () use ($dispatchSystemAdmin): void {
         $dispatchSystemAdmin('createUser');
     });
+
     $router->post('/system/users/update', static function () use ($dispatchSystemAdmin): void {
         $dispatchSystemAdmin('updateUser');
     });
+
     $router->post('/system/users/reset-password', static function () use ($dispatchSystemAdmin): void {
         $dispatchSystemAdmin('resetPassword');
     });
+
+    // Account deletion is handled by SystemAdminController.
+    $router->post('/system/users/delete', static function () use ($dispatchSystemAdmin): void {
+        $dispatchSystemAdmin('deleteUser');
+    });
+
     $router->get('/system/roles', static function (): void {
         header('Location: /system/users?roles=1', true, 303);
         exit;
     });
+
     $router->get('/system/application-oversight', static function () use ($dispatchSystemAdmin): void {
         $dispatchSystemAdmin('applicationOversight');
     });
+
     $router->get('/system/audit-logs', static function () use ($dispatchSystemAdmin): void {
         $dispatchSystemAdmin('auditLogs');
     });
+
     $router->get('/system/settings', static function () use ($dispatchSystemAdmin): void {
         $dispatchSystemAdmin('settings');
     });
+
     $router->post('/system/settings/update', static function () use ($dispatchSystemAdmin): void {
         $dispatchSystemAdmin('updateSetting');
     });
+
     $router->post('/system/settings/add', static function () use ($dispatchSystemAdmin): void {
         $dispatchSystemAdmin('createSetting');
     });
+
     $router->get('/system/security', static function () use ($dispatchSystemAdmin): void {
         $dispatchSystemAdmin('security');
     });
-    // Logout route.
+
+    /*
+    |--------------------------------------------------------------------------
+    | Logout
+    |--------------------------------------------------------------------------
+    */
+
     $router->post('/logout', static function () use ($dispatchAuth): void {
         $dispatchAuth('logout');
     });
 
+    /*
+    |--------------------------------------------------------------------------
+    | Notifications controller
+    |--------------------------------------------------------------------------
+    */
+
     $notifications = null;
+
     $dispatchNotifications = static function (string $action) use (
         &$notifications,
         $config
@@ -331,23 +474,43 @@ try {
 
         $notifications->{$action}();
     };
+
     $router->get('/notifications', static function () use ($dispatchNotifications): void {
         $dispatchNotifications('index');
     });
+
     $router->post('/notifications/read', static function () use ($dispatchNotifications): void {
         $dispatchNotifications('markRead');
     });
 
-    $requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+    /*
+    |--------------------------------------------------------------------------
+    | Mandatory password change enforcement
+    |--------------------------------------------------------------------------
+    */
+
+    $requestPath = parse_url(
+        $_SERVER['REQUEST_URI'] ?? '/',
+        PHP_URL_PATH
+    );
+
     if (
         !empty($_SESSION['must_change_password']) &&
-        !in_array($requestPath, ['/account/password/change', '/logout'], true)
+        !in_array($requestPath, [
+            '/account/password/change',
+            '/logout'
+        ], true)
     ) {
         header('Location: /account/password/change?required=1', true, 303);
         exit;
     }
 
-    // Dispatch the incoming request.
+    /*
+    |--------------------------------------------------------------------------
+    | Dispatch request
+    |--------------------------------------------------------------------------
+    */
+
     $router->dispatch(
         $_SERVER['REQUEST_METHOD'] ?? 'GET',
         $_SERVER['REQUEST_URI'] ?? '/'
