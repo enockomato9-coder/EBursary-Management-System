@@ -9,6 +9,7 @@ EPay is an academic demonstration prototype for digitizing bursary applications 
 - Native PHP 8.2, PDO, MySQL/MariaDB, HTML, CSS and vanilla JavaScript.
 - Shared responsive dashboard sidebar with desktop collapse, mobile drawer, overlay, keyboard controls and saved desktop preference.
 - Student profile/location editing and location-matched bursary programme browsing.
+- Student deadline dashboard and preliminary county/constituency eligibility checks; programme-specific free-text criteria are surfaced for manual confirmation, not auto-interpreted.
 - Student application submission, programme-required document uploads, status history and owner-only document downloads.
 - Resumable application drafts with persisted form values and private document uploads; server-validated final submission records a versioned application snapshot and workflow history.
 - Reviewer assignment-scoped queues, stage reviews, comments and recommendations.
@@ -79,6 +80,8 @@ The earlier audit applied migrations 01 through 09 to a fresh disposable MariaDB
 | Role | Route | Purpose |
 |---|---|---|
 | Student | `/programmes` | Browse matching current/upcoming programme periods |
+| Student | `/eligibility` | Check programme location and application-window match; review descriptive criteria manually |
+| Student | `/deadlines` | View opening and closing dates for matching programmes |
 | Student | `/profile` | Update education and location details |
 | Student | `/applications` | View submitted applications and status |
 | Student | `/applications/new?period_id=ID` | Submit an application and required files |

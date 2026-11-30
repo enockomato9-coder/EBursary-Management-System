@@ -70,7 +70,7 @@
 
 .auth-page .form-control:focus {
     outline: 3px solid rgb(108 63 180 / 18%);
-    border-color: #6C3FB4;
+    border-color: #7138C8;
 }
 
 .auth-page .btn {
@@ -92,7 +92,7 @@
     border: 1px solid #E4DDED;
     border-radius: 9px;
     background: #F7F5FA;
-    color: #3A1D5D;
+    color: #3B176D;
 }
 
 .auth-page .alert-danger {

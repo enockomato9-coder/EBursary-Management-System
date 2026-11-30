@@ -203,3 +203,21 @@ backup and migration-history review.
 - Verified nationwide electoral/administrative geography is still not
   available in the repository. Do not treat its fictional seed geography as
   authoritative; finding and documenting an authoritative source remains open.
+- The [official IEBC website](https://www.iebc.or.ke/) links a document titled
+  [Physical Locations of Constituency Offices in Kenya (290 Constituencies)](https://www.iebc.or.ke/docs/Physical_Locations_of_Constituency_Offices_in_Kenya_290_Constituencies.pdf).
+  This supports the constituency count but is an office-location document,
+  not a verified county/constituency/ward boundary dataset; no geography was
+  imported from it.
+
+## Student deadline and eligibility follow-up (2026-11-30)
+
+- Added a deadline view with opening/closing dates and days remaining, using
+  the student's location-matched active programme periods.
+- Added a preliminary eligibility view that explicitly separates automated
+  county/constituency and date checks from programme-specific free-text
+  criteria, which require manual review.
+- Updated the student sidebar to link directly to the deadline and eligibility
+  pages. Shared CSS palette tokens now use the requested `#3B176D` and
+  `#7138C8` purples.
+- Database-backed validation and browser rendering for these views remain
+  pending; this runtime still has SQLite only.

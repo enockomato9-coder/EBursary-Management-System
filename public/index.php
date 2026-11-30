@@ -178,6 +178,14 @@ try {
         $dispatchProgrammes('index');
     });
 
+    $router->get('/eligibility', static function () use ($dispatchProgrammes): void {
+        $dispatchProgrammes('eligibility');
+    });
+
+    $router->get('/deadlines', static function () use ($dispatchProgrammes): void {
+        $dispatchProgrammes('deadlines');
+    });
+
     $router->get('/programmes/details', static function () use ($dispatchProgrammes): void {
         $dispatchProgrammes('details');
     });
