@@ -243,5 +243,7 @@ backup and migration-history review.
   accounts are excluded. Email and push delivery remain unavailable.
 - SQLite-backed tests passed for role targeting, all-active broadcast,
   publication history persistence, excluded accounts and audit records.
+- `php -l` passed for all application and migration PHP files, the migration
+  dry-run parsed migrations 01 through 16, and `git diff --check` passed.
 - MySQL migration application and browser-level announcement delivery remain
   unverified because this runtime lacks `pdo_mysql` and a database server.

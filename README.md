@@ -67,7 +67,7 @@ EPay can be developed and tested in GitHub Codespaces with the same native PHP s
 5. Run migrations only against the reviewed disposable database.
 6. Start the application with `php -S 0.0.0.0:8000 -t public` and forward port 8000. If `/login` returns 404, confirm the PHP server is running with `public/` as its document root; an external private Codespaces URL may also require GitHub sign-in.
 
-The earlier audit applied migrations 01 through 09 to a fresh disposable MariaDB 10.11 database and ran database-backed HTTP workflows. The later application, messaging, reviewer-cycle and case-management migrations have been parsed in dry-run mode; database-backed verification of migrations 10 through 15 is still required. See [the project audit](./docs/PROJECT_AUDIT.md) for precise results and remaining limits.
+The earlier audit applied migrations 01 through 09 to a fresh disposable MariaDB 10.11 database and ran database-backed HTTP workflows. The later application, messaging, reviewer-cycle, case-management and announcement migrations have been parsed in dry-run mode; database-backed verification of migrations 10 through 16 is still required. See [the project audit](./docs/PROJECT_AUDIT.md) for precise results and remaining limits.
 
 ## Getting a local demonstration ready
 
