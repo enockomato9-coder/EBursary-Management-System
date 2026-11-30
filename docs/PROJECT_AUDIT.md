@@ -232,3 +232,16 @@ backup and migration-history review.
 - Enabled system administrators to use the administrator programme/workflow
   and reviewer-assignment configuration screens, and replaced the disabled
   system-navigation placeholder with those working routes.
+
+## System announcements follow-up (2026-11-30)
+
+- Added migration 16 for persisted announcements and a system-administrator
+  publishing/history page.
+- System administrators can target all active accounts or one role. The
+  operation transactionally stores the announcement, creates in-app
+  notifications, and records an audit event; inactive and soft-deleted
+  accounts are excluded. Email and push delivery remain unavailable.
+- SQLite-backed tests passed for role targeting, all-active broadcast,
+  publication history persistence, excluded accounts and audit records.
+- MySQL migration application and browser-level announcement delivery remain
+  unverified because this runtime lacks `pdo_mysql` and a database server.

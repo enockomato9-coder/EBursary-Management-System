@@ -117,6 +117,7 @@ $sidebarNavigation = [
         ['label' => 'Audit Logs', 'href' => '/system/audit-logs', 'icon' => 'audit'],
         ['label' => 'Messages', 'href' => '/messages', 'icon' => 'support'],
         ['label' => 'Notifications', 'href' => '/notifications', 'icon' => 'bell'],
+        ['label' => 'Announcements', 'href' => '/system/announcements', 'icon' => 'info'],
         ['label' => 'System Settings', 'href' => '/system/settings', 'icon' => 'settings'],
         ['label' => 'Security Centre', 'href' => '/system/security', 'icon' => 'shield'],
         ['label' => 'My Profile', 'href' => '/account/profile', 'icon' => 'user'],

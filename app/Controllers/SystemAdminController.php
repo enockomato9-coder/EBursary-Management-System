@@ -7,6 +7,7 @@ namespace App\Controllers;
 use PDO;
 use RuntimeException;
 use Throwable;
+use App\Support\Notifications;
 
 final class SystemAdminController
 {
@@ -689,6 +690,109 @@ final class SystemAdminController
             http_response_code(500);
             exit('The system setting could not be created.');
         }
+    }
+
+    public function announcements(): void
+    {
+        $user = $this->requireSystemAdmin();
+        $announcements = $this->db->query(
+            'SELECT a.id, a.title, a.body, a.audience, a.published_at,
+                    u.full_name AS author_name
+             FROM system_announcements a
+             LEFT JOIN users u ON u.id = a.created_by
+             ORDER BY a.published_at DESC, a.id DESC
+             LIMIT 100'
+        )->fetchAll(PDO::FETCH_ASSOC);
+        $csrfToken = $this->csrfToken();
+
+        require dirname(__DIR__) . '/Views/system_admin/announcements.php';
+    }
+
+    public function createAnnouncement(): void
+    {
+        $user = $this->requireSystemAdmin();
+        if (!$this->isPost() || !$this->verifyCsrf()) {
+            http_response_code(419);
+            exit('Your session expired. Reload the page and try again.');
+        }
+
+        $title = trim(is_string($_POST['title'] ?? null) ? $_POST['title'] : '');
+        $body = trim(is_string($_POST['body'] ?? null) ? $_POST['body'] : '');
+        $audience = $_POST['audience'] ?? '';
+        $allowedAudiences = [
+            'all',
+            'student',
+            'reviewer',
+            'administrator',
+            'system_admin',
+        ];
+        if (
+            mb_strlen($title) < 3 ||
+            mb_strlen($title) > 200 ||
+            mb_strlen($body) < 10 ||
+            mb_strlen($body) > 10000 ||
+            !is_string($audience) ||
+            !in_array($audience, $allowedAudiences, true)
+        ) {
+            http_response_code(422);
+            exit('Enter a title, message and valid announcement audience.');
+        }
+
+        try {
+            $this->db->beginTransaction();
+            $insert = $this->db->prepare(
+                'INSERT INTO system_announcements (title, body, audience, created_by)
+                 VALUES (:title, :body, :audience, :created_by)'
+            );
+            $insert->execute([
+                'title' => $title,
+                'body' => $body,
+                'audience' => $audience,
+                'created_by' => $user['id'],
+            ]);
+            $announcementId = (int) $this->db->lastInsertId();
+
+            if ($audience === 'all') {
+                $recipients = $this->db->query(
+                    'SELECT id FROM users
+                     WHERE is_active = 1 AND deleted_at IS NULL'
+                );
+            } else {
+                $recipients = $this->db->prepare(
+                    'SELECT id FROM users
+                     WHERE role = :audience
+                       AND is_active = 1 AND deleted_at IS NULL'
+                );
+                $recipients->execute(['audience' => $audience]);
+            }
+
+            $recipientIds = $recipients->fetchAll(PDO::FETCH_COLUMN);
+            foreach ($recipientIds as $recipientId) {
+                Notifications::create($this->db, (int) $recipientId, $title, $body);
+            }
+            $this->recordAudit(
+                (int) $user['id'],
+                'system_announcement_published',
+                $announcementId,
+                'system_announcement',
+                'audience=' . $audience . '; recipients=' . count($recipientIds)
+            );
+            $this->db->commit();
+        } catch (Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            error_log('EPay announcement publication error: ' . $exception->getMessage());
+            http_response_code(500);
+            exit('The announcement could not be published.');
+        }
+
+        header(
+            'Location: /system/announcements?published=' . count($recipientIds),
+            true,
+            303
+        );
+        exit;
     }
 
     public function auditLogs(): void

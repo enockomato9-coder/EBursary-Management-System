@@ -454,6 +454,14 @@ try {
         $dispatchSystemAdmin('createSetting');
     });
 
+    $router->get('/system/announcements', static function () use ($dispatchSystemAdmin): void {
+        $dispatchSystemAdmin('announcements');
+    });
+
+    $router->post('/system/announcements/create', static function () use ($dispatchSystemAdmin): void {
+        $dispatchSystemAdmin('createAnnouncement');
+    });
+
     $router->get('/system/security', static function () use ($dispatchSystemAdmin): void {
         $dispatchSystemAdmin('security');
     });

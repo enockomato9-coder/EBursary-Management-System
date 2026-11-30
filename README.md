@@ -15,6 +15,7 @@ EPay is an academic demonstration prototype for digitizing bursary applications 
 - Reviewer assignment-scoped queues, stage reviews, comments and recommendations.
 - Reviewer requests for missing documents, student corrections, and resubmission through a new review cycle with prior reviews preserved.
 - In-app notifications for application submissions, reviews, decisions and allocations, with owner-scoped read state.
+- System-admin announcements stored in the database and delivered as role-targeted in-app notifications.
 - Private inbox and sent folders, role-scoped direct/support conversations, message attachments, unread counts, read tracking and notifications.
 - Student complaints and rejected-application appeals with staff assignment, private linked conversations, status history, notifications and administrator/system-administrator queues.
 - Administrator programme, period, eligibility, required-document, geographic-scope and budget configuration, as well as application decisions, reviewer assignments, allocations and reports.
@@ -101,6 +102,7 @@ The earlier audit applied migrations 01 through 09 to a fresh disposable MariaDB
 | Administrator | `/admin/reports` | View database-backed application counts |
 | System administrator | `/system/users` | Manage account roles and active state |
 | System administrator | `/system/settings` | Edit existing non-secret setting values |
+| System administrator | `/system/announcements` | Publish an in-app announcement to all users or a selected role |
 | System administrator | `/system/audit-logs` | View recorded audit activity |
 | System administrator | `/system/security` | View audited security-relevant activity |
 

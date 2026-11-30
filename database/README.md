@@ -52,6 +52,7 @@ The seed creates programmes, periods, workflow stages, reviewer assignments, doc
 - Migration 12 adds private conversations, participants/read cursors, messages and attachment metadata. Migration 13 adds `users.deleted_at`, which existing authentication and account-management controllers already use. Review existing schema state before applying either migration; the runner refuses checksum changes to applied files.
 - Migration 14 adds a review-cycle number to applications and reviews so document corrections can be reviewed again without losing earlier review records.
 - Migration 15 adds student complaint/appeal case records and status history, with case conversations linked to the private messaging schema.
+- Migration 16 adds persistent system announcements; publication creates in-app notifications for the selected audience.
 - Application-period availability is derived from its opening and closing dates rather than stored as a second, potentially stale status.
 - Workflow stages are the canonical workflow definition; the former JSON workflow configuration and free-text review stage duplicate have been removed.
 - Applications reference student profiles, and composite location constraints prevent a student's county, constituency, and ward from disagreeing.
