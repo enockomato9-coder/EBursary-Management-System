@@ -1,7 +1,7 @@
 :root {
     color-scheme: light;
-    --navy: #3A1D5D;
-    --navy-light: #512B7A;
+    --navy: #3B176D;
+    --navy-light: #7138C8;
     --gold: #F2B84B;
     --ink: #2A2133;
     --muted: #756B80;
@@ -232,14 +232,14 @@ a {
 }
 
 .btn-primary {
-    border-color: #6C3FB4;
-    background: #6C3FB4;
+    border-color: #7138C8;
+    background: #7138C8;
 }
 
 .btn-primary:hover,
 .btn-primary:focus-visible {
-    border-color: #512B7A;
-    background: #512B7A;
+    border-color: #7138C8;
+    background: #7138C8;
 }
 
 @media (max-width: 640px) {

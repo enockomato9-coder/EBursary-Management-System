@@ -136,6 +136,7 @@ final class AuthController
         }
 
         $errors = [];
+        $old = [];
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             if (!$this->verifyCsrf()) {
@@ -149,6 +150,21 @@ final class AuthController
                 $institution = trim(
                     (string) ($_POST['institution_name'] ?? '')
                 );
+                $locationIds = [];
+                foreach (['county_id', 'constituency_id', 'ward_id'] as $field) {
+                    $value = $_POST[$field] ?? '';
+                    $id = $this->parseLocationId($value);
+                    if ($value !== '' && $id === null) {
+                        $errors[] = 'Select valid location values from the lists.';
+                        break;
+                    }
+                    $locationIds[$field] = $id;
+                }
+                $old = [
+                    'county_id' => $locationIds['county_id'] ?? null,
+                    'constituency_id' => $locationIds['constituency_id'] ?? null,
+                    'ward_id' => $locationIds['ward_id'] ?? null,
+                ];
 
                 if (
                     $name === '' ||
@@ -181,6 +197,17 @@ final class AuthController
                     $this->textLength($institution) > 200
                 ) {
                     $errors[] = 'Enter your institution name.';
+                }
+
+                if (
+                    ($locationIds['county_id'] ?? null) === null ||
+                    !$this->validLocationSelection(
+                        $locationIds['county_id'] ?? null,
+                        $locationIds['constituency_id'] ?? null,
+                        $locationIds['ward_id'] ?? null
+                    )
+                ) {
+                    $errors[] = 'Select a county and ensure the constituency and ward belong to their selected parent.';
                 }
 
                 if (empty($errors)) {
@@ -226,13 +253,18 @@ final class AuthController
 
                             $profile = $this->db->prepare(
                                 'INSERT INTO student_profiles
-                                (user_id, institution_name)
-                                VALUES (:user_id, :institution)'
+                                (user_id, institution_name, county_id,
+                                 constituency_id, ward_id)
+                                VALUES (:user_id, :institution, :county_id,
+                                        :constituency_id, :ward_id)'
                             );
 
                             $profile->execute([
                                 'user_id' => $userId,
                                 'institution' => $institution,
+                                'county_id' => $locationIds['county_id'],
+                                'constituency_id' => $locationIds['constituency_id'],
+                                'ward_id' => $locationIds['ward_id'],
                             ]);
 
                             $this->db->commit();
@@ -259,10 +291,92 @@ final class AuthController
             }
         }
 
+        [$counties, $constituencies, $wards] = $this->loadLocations();
         $this->render('auth/register', [
             'errors' => $errors,
             'csrfToken' => $this->csrfToken(),
+            'counties' => $counties,
+            'constituencies' => $constituencies,
+            'wards' => $wards,
+            'old' => $old,
         ]);
+    }
+
+    private function loadLocations(): array
+    {
+        $counties = $this->db->query(
+            'SELECT id, name FROM counties ORDER BY name'
+        )->fetchAll(PDO::FETCH_ASSOC);
+        $constituencies = $this->db->query(
+            'SELECT id, county_id, name FROM constituencies ORDER BY name'
+        )->fetchAll(PDO::FETCH_ASSOC);
+        $wards = $this->db->query(
+            'SELECT id, constituency_id, name FROM wards ORDER BY name'
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        return [$counties, $constituencies, $wards];
+    }
+
+    private function parseLocationId(mixed $value): ?int
+    {
+        if ($value === '' || $value === null) {
+            return null;
+        }
+        if (!is_string($value) && !is_int($value)) {
+            return null;
+        }
+        $id = filter_var($value, FILTER_VALIDATE_INT);
+        return $id !== false && $id > 0 ? $id : null;
+    }
+
+    private function validLocationSelection(
+        ?int $countyId,
+        ?int $constituencyId,
+        ?int $wardId
+    ): bool {
+        if ($countyId === null || ($wardId !== null && $constituencyId === null)) {
+            return false;
+        }
+
+        $county = $this->db->prepare('SELECT id FROM counties WHERE id = :id');
+        $county->execute(['id' => $countyId]);
+        if (!$county->fetchColumn()) {
+            return false;
+        }
+        if ($constituencyId === null) {
+            return true;
+        }
+
+        $constituency = $this->db->prepare(
+            'SELECT id FROM constituencies
+             WHERE id = :id AND county_id = :county_id'
+        );
+        $constituency->execute([
+            'id' => $constituencyId,
+            'county_id' => $countyId,
+        ]);
+        if (!$constituency->fetchColumn()) {
+            return false;
+        }
+        if ($wardId === null) {
+            return true;
+        }
+
+        $ward = $this->db->prepare(
+            'SELECT w.id
+             FROM wards w
+             INNER JOIN constituencies co ON co.id = w.constituency_id
+             WHERE w.id = :ward_id
+               AND co.id = :constituency_id
+               AND co.county_id = :county_id'
+        );
+        $ward->execute([
+            'ward_id' => $wardId,
+            'constituency_id' => $constituencyId,
+            'county_id' => $countyId,
+        ]);
+
+        return (bool) $ward->fetchColumn();
     }
 
     /**

@@ -46,6 +46,11 @@ $escape = static fn ($value): string => htmlspecialchars(
                 <p><strong>Course:</strong> <?= $escape($application['course'] ?: 'Not provided') ?></p>
                 <p><strong>Study level:</strong> <?= $escape($application['study_level'] ?: 'Not provided') ?></p>
                 <p><strong>Year:</strong> <?= $escape($application['year_of_study'] ?: 'Not provided') ?></p>
+                <p><strong>Residence:</strong>
+                    <?= $escape($application['residence_ward'] ?: 'Ward not provided') ?>,
+                    <?= $escape($application['residence_constituency'] ?: 'Constituency not provided') ?>,
+                    <?= $escape($application['residence_county'] ?: 'County not provided') ?>
+                </p>
                 <p><strong>Requested:</strong> KSh <?= number_format((float) $application['requested_amount'], 2) ?></p>
             </article>
 
@@ -92,11 +97,13 @@ $escape = static fn ($value): string => htmlspecialchars(
                             <option value="verified">Verified — move to next workflow stage</option>
                             <option value="recommended">Recommend for approval</option>
                             <option value="rejected">Recommend rejection</option>
+                            <option value="incomplete">Request missing documents / corrections</option>
                         </select>
                     </div>
                     <div class="form-group">
                         <label for="comments">Review comments</label>
                         <textarea id="comments" name="comments" rows="5" minlength="5" maxlength="5000" required></textarea>
+                        <small>For a document request, list each missing or unreadable item and the correction required.</small>
                     </div>
                     <button class="btn btn-primary" type="submit">Submit review</button>
                 </form>

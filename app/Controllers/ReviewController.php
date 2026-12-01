@@ -15,6 +15,7 @@ final class ReviewController
         'verified',
         'recommended',
         'rejected',
+        'incomplete',
     ];
 
     public function __construct(private PDO $db)
@@ -163,12 +164,14 @@ final class ReviewController
                  WHERE application_id = :application_id
                     AND workflow_stage_id = :stage_id
                     AND reviewer_id = :reviewer_id
+                    AND review_cycle = :review_cycle
                  LIMIT 1'
             );
             $existing->execute([
                 'application_id' => $applicationId,
                 'stage_id' => $application['workflow_stage_id'],
                 'reviewer_id' => $user['id'],
+                'review_cycle' => $application['review_cycle'],
             ]);
             if ($existing->fetchColumn()) {
                 $this->db->rollBack();
@@ -178,16 +181,17 @@ final class ReviewController
 
             $review = $this->db->prepare(
                 'INSERT INTO application_reviews
-                    (application_id, reviewer_id, workflow_stage_id,
+                    (application_id, reviewer_id, workflow_stage_id, review_cycle,
                      decision, comments, reviewed_at)
                  VALUES
-                    (:application_id, :reviewer_id, :stage_id,
+                    (:application_id, :reviewer_id, :stage_id, :review_cycle,
                      :decision, :comments, CURRENT_TIMESTAMP)'
             );
             $review->execute([
                 'application_id' => $applicationId,
                 'reviewer_id' => $user['id'],
                 'stage_id' => $application['workflow_stage_id'],
+                'review_cycle' => $application['review_cycle'],
                 'decision' => $decision,
                 'comments' => $comments,
             ]);
@@ -217,7 +221,9 @@ final class ReviewController
                 $this->db,
                 (int) $application['student_id'],
                 'Application review updated',
-                'A reviewer has recorded an update on your application. Sign in to view the current status.'
+                $decision === 'incomplete'
+                    ? 'A reviewer requested additional documents or corrections. Sign in to update your application.'
+                    : 'A reviewer has recorded an update on your application. Sign in to view the current status.'
             );
 
             $audit = $this->db->prepare(
@@ -336,10 +342,13 @@ final class ReviewController
         $reviewFilter = $history
             ? 'EXISTS'
             : 'NOT EXISTS';
+        $reviewCycleFilter = $history
+            ? ''
+            : 'AND ar.review_cycle = a.review_cycle';
         $stageStatusFilter = $history
             ? ''
             : "AND a.status IN (
-                'submitted', 'under_review', 'incomplete', 'returned',
+                'submitted', 'under_review', 'returned',
                 'verified', 'recommended'
             )";
         $currentStageFilter = $history
@@ -352,6 +361,7 @@ final class ReviewController
                         SELECT 1 FROM application_reviews ar2
                         WHERE ar2.application_id = a.id
                             AND ar2.workflow_stage_id = ws2.id
+                            AND ar2.review_cycle = a.review_cycle
                     )
             )";
         $statement = $this->db->prepare(
@@ -372,6 +382,7 @@ final class ReviewController
                 WHERE ar.application_id = a.id
                     AND ar.workflow_stage_id = ws.id
                     AND ar.reviewer_id = :reviewer_id_for_review
+                    $reviewCycleFilter
              )
                 $stageStatusFilter
                 $currentStageFilter
@@ -391,11 +402,14 @@ final class ReviewController
     ): ?array {
         $statement = $this->db->prepare(
             "SELECT a.id, a.application_number, a.status, a.requested_amount,
-                    a.submission_date, ap.period_name, bp.name AS programme_name,
+                    a.submission_date, a.review_cycle, ap.period_name, bp.name AS programme_name,
                     ws.id AS workflow_stage_id, ws.stage_name,
                     u.full_name AS student_name, u.email AS student_email,
                     sp.institution_name, sp.course, sp.study_level,
                     sp.year_of_study, sp.phone,
+                    rc.name AS residence_county,
+                    rco.name AS residence_constituency,
+                    rw.name AS residence_ward,
                     CASE
                         WHEN ws.stage_order = (
                             SELECT MIN(ws2.stage_order)
@@ -405,6 +419,7 @@ final class ReviewController
                                     SELECT 1 FROM application_reviews ar2
                                     WHERE ar2.application_id = a.id
                                         AND ar2.workflow_stage_id = ws2.id
+                                        AND ar2.review_cycle = a.review_cycle
                                 )
                         )
                         AND NOT EXISTS (
@@ -412,9 +427,10 @@ final class ReviewController
                             WHERE ar3.application_id = a.id
                                 AND ar3.workflow_stage_id = ws.id
                                 AND ar3.reviewer_id = :reviewer_id_for_current
+                                AND ar3.review_cycle = a.review_cycle
                         )
                         AND a.status IN (
-                            'submitted', 'under_review', 'incomplete', 'returned',
+                            'submitted', 'under_review', 'returned',
                             'verified', 'recommended'
                         )
                         THEN 1 ELSE 0
@@ -436,11 +452,15 @@ final class ReviewController
                 AND wsa.is_active = 1
              INNER JOIN student_profiles sp ON sp.user_id = a.student_id
              INNER JOIN users u ON u.id = a.student_id
+             LEFT JOIN application_residences res ON res.application_id = a.id
+             LEFT JOIN counties rc ON rc.id = res.county_id
+             LEFT JOIN constituencies rco ON rco.id = res.constituency_id
+             LEFT JOIN wards rw ON rw.id = res.ward_id
              WHERE a.id = :application_id
                 AND (
                     (
                     a.status IN (
-                        'submitted', 'under_review', 'incomplete', 'returned',
+                        'submitted', 'under_review', 'returned',
                         'verified', 'recommended'
                     )
                     AND ws.stage_order = (
@@ -451,6 +471,7 @@ final class ReviewController
                                 SELECT 1 FROM application_reviews ar5
                                 WHERE ar5.application_id = a.id
                                     AND ar5.workflow_stage_id = ws5.id
+                                    AND ar5.review_cycle = a.review_cycle
                             )
                     )
                     )
@@ -479,7 +500,8 @@ final class ReviewController
     private function findCurrentStage(int $applicationId, int $reviewerId): ?array
     {
         $statement = $this->db->prepare(
-            "SELECT a.id, a.student_id, a.status, ws.id AS workflow_stage_id
+            "SELECT a.id, a.student_id, a.status, a.review_cycle,
+                    ws.id AS workflow_stage_id
              FROM applications a
              INNER JOIN application_periods ap ON ap.id = a.period_id
              INNER JOIN bursary_programmes bp ON bp.id = ap.programme_id
@@ -491,7 +513,7 @@ final class ReviewController
                 AND wsa.is_active = 1
              WHERE a.id = :application_id
                 AND a.status IN (
-                    'submitted', 'under_review', 'incomplete', 'returned',
+                    'submitted', 'under_review', 'returned',
                     'verified', 'recommended'
                 )
                 AND ws.stage_order = (
@@ -502,6 +524,7 @@ final class ReviewController
                             SELECT 1 FROM application_reviews ar2
                             WHERE ar2.application_id = a.id
                                 AND ar2.workflow_stage_id = ws2.id
+                                AND ar2.review_cycle = a.review_cycle
                         )
                 )
              LIMIT 1"

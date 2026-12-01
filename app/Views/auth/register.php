@@ -3,6 +3,12 @@ declare(strict_types=1);
 
 $errors = $errors ?? [];
 $csrfToken = $csrfToken ?? '';
+$counties = $counties ?? [];
+$constituencies = $constituencies ?? [];
+$wards = $wards ?? [];
+$old = $old ?? [];
+$selected = static fn ($value, $current): string =>
+    (string) $value === (string) $current ? ' selected' : '';
 ?>
 
 <!DOCTYPE html>
@@ -86,6 +92,42 @@ $csrfToken = $csrfToken ?? '';
                         </div>
 
                         <div class="mb-3">
+                            <label class="form-label" for="county_id">County</label>
+                            <select class="form-select" id="county_id" name="county_id" required>
+                                <option value="">Select county</option>
+                                <?php foreach ($counties as $county): ?>
+                                    <option value="<?= (int) $county['id'] ?>"<?= $selected($county['id'], $old['county_id'] ?? '') ?>>
+                                        <?= e((string) $county['name']) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="constituency_id">Electoral constituency (optional)</label>
+                            <select class="form-select" id="constituency_id" name="constituency_id">
+                                <option value="">Select constituency</option>
+                                <?php foreach ($constituencies as $constituency): ?>
+                                    <option value="<?= (int) $constituency['id'] ?>" data-county-id="<?= (int) $constituency['county_id'] ?>"<?= $selected($constituency['id'], $old['constituency_id'] ?? '') ?>>
+                                        <?= e((string) $constituency['name']) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="ward_id">County Assembly ward (optional)</label>
+                            <select class="form-select" id="ward_id" name="ward_id">
+                                <option value="">Select ward</option>
+                                <?php foreach ($wards as $ward): ?>
+                                    <option value="<?= (int) $ward['id'] ?>" data-constituency-id="<?= (int) $ward['constituency_id'] ?>"<?= $selected($ward['id'], $old['ward_id'] ?? '') ?>>
+                                        <?= e((string) $ward['name']) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
                             <label class="form-label" for="password">
                                 Password
                             </label>
@@ -136,6 +178,32 @@ $csrfToken = $csrfToken ?? '';
         </div>
     </div>
 </main>
+
+<script>
+(() => {
+    const county = document.getElementById('county_id');
+    const constituency = document.getElementById('constituency_id');
+    const ward = document.getElementById('ward_id');
+    const filterOptions = (select, attribute, parentId) => {
+        Array.from(select.options).forEach((option, index) => {
+            if (index > 0) option.hidden = option.dataset[attribute] !== parentId;
+        });
+        if (select.selectedOptions[0]?.hidden) select.value = '';
+    };
+    county.addEventListener('change', () => {
+        constituency.value = '';
+        ward.value = '';
+        filterOptions(constituency, 'countyId', county.value);
+        filterOptions(ward, 'constituencyId', '');
+    });
+    constituency.addEventListener('change', () => {
+        ward.value = '';
+        filterOptions(ward, 'constituencyId', constituency.value);
+    });
+    filterOptions(constituency, 'countyId', county.value);
+    filterOptions(ward, 'constituencyId', constituency.value);
+})();
+</script>
 
 </body>
 </html>

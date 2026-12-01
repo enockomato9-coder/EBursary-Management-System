@@ -13,6 +13,8 @@ use App\Controllers\ReviewController;
 use App\Controllers\AdministratorController;
 use App\Controllers\SystemAdminController;
 use App\Controllers\NotificationController;
+use App\Controllers\MessageController;
+use App\Controllers\StudentCaseController;
 
 try {
     require dirname(__DIR__) . '/app/bootstrap.php';
@@ -176,6 +178,14 @@ try {
         $dispatchProgrammes('index');
     });
 
+    $router->get('/eligibility', static function () use ($dispatchProgrammes): void {
+        $dispatchProgrammes('eligibility');
+    });
+
+    $router->get('/deadlines', static function () use ($dispatchProgrammes): void {
+        $dispatchProgrammes('deadlines');
+    });
+
     $router->get('/programmes/details', static function () use ($dispatchProgrammes): void {
         $dispatchProgrammes('details');
     });
@@ -215,6 +225,10 @@ try {
 
     $router->post('/applications', static function () use ($dispatchStudentApplications): void {
         $dispatchStudentApplications('submit');
+    });
+
+    $router->post('/applications/resubmit', static function () use ($dispatchStudentApplications): void {
+        $dispatchStudentApplications('submitCorrection');
     });
 
     $router->get('/applications/show', static function () use ($dispatchStudentApplications): void {
@@ -440,6 +454,14 @@ try {
         $dispatchSystemAdmin('createSetting');
     });
 
+    $router->get('/system/announcements', static function () use ($dispatchSystemAdmin): void {
+        $dispatchSystemAdmin('announcements');
+    });
+
+    $router->post('/system/announcements/create', static function () use ($dispatchSystemAdmin): void {
+        $dispatchSystemAdmin('createAnnouncement');
+    });
+
     $router->get('/system/security', static function () use ($dispatchSystemAdmin): void {
         $dispatchSystemAdmin('security');
     });
@@ -481,6 +503,96 @@ try {
 
     $router->post('/notifications/read', static function () use ($dispatchNotifications): void {
         $dispatchNotifications('markRead');
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Private messaging
+    |--------------------------------------------------------------------------
+    */
+
+    $messages = null;
+
+    $dispatchMessages = static function (string $action) use (
+        &$messages,
+        $config
+    ): void {
+        if ($messages === null) {
+            $messages = new MessageController(
+                Connection::getInstance($config['database'])
+            );
+        }
+
+        $messages->{$action}();
+    };
+
+    $router->get('/messages', static function () use ($dispatchMessages): void {
+        $dispatchMessages('index');
+    });
+
+    $router->post('/messages/start', static function () use ($dispatchMessages): void {
+        $dispatchMessages('start');
+    });
+
+    $router->get('/messages/show', static function () use ($dispatchMessages): void {
+        $dispatchMessages('show');
+    });
+
+    $router->post('/messages/send', static function () use ($dispatchMessages): void {
+        $dispatchMessages('send');
+    });
+
+    $router->post('/messages/close', static function () use ($dispatchMessages): void {
+        $dispatchMessages('closeSupportConversation');
+    });
+
+    $router->get('/messages/attachment', static function () use ($dispatchMessages): void {
+        $dispatchMessages('downloadAttachment');
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Student complaints, appeals and staff case queue
+    |--------------------------------------------------------------------------
+    */
+
+    $studentCases = null;
+
+    $dispatchStudentCases = static function (string $action) use (
+        &$studentCases,
+        $config
+    ): void {
+        if ($studentCases === null) {
+            $studentCases = new StudentCaseController(
+                Connection::getInstance($config['database'])
+            );
+        }
+
+        $studentCases->{$action}();
+    };
+
+    $router->get('/cases', static function () use ($dispatchStudentCases): void {
+        $dispatchStudentCases('index');
+    });
+
+    $router->post('/cases/create', static function () use ($dispatchStudentCases): void {
+        $dispatchStudentCases('create');
+    });
+
+    $router->get('/admin/cases', static function () use ($dispatchStudentCases): void {
+        $dispatchStudentCases('queue');
+    });
+
+    $router->get('/system/cases', static function () use ($dispatchStudentCases): void {
+        $dispatchStudentCases('queue');
+    });
+
+    $router->post('/admin/cases/update', static function () use ($dispatchStudentCases): void {
+        $dispatchStudentCases('update');
+    });
+
+    $router->post('/system/cases/update', static function () use ($dispatchStudentCases): void {
+        $dispatchStudentCases('update');
     });
 
     /*

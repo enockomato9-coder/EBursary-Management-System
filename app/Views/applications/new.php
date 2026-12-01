@@ -16,6 +16,9 @@ $escape = static fn ($value): string => htmlspecialchars(
     ENT_QUOTES | ENT_SUBSTITUTE,
     'UTF-8'
 );
+$fieldValue = static fn (string $name): string => $escape($old[$name] ?? '');
+$isSelected = static fn (string $name, string $value): string =>
+    (string) ($old[$name] ?? '') === $value ? 'selected' : '';
 
 $applicationId = (int) ($application['id'] ?? 0);
 $currentStep = max(1, min(8, (int) ($progress['current_step'] ?? 1)));
@@ -34,6 +37,8 @@ $steps = [
 $applicationNumber = $application['application_number'] ?? '';
 
 $saveUrl = '/applications/draft';
+$isCorrection = in_array($application['status'] ?? 'draft', ['incomplete', 'returned'], true);
+$submissionUrl = $isCorrection ? '/applications/resubmit' : '/applications';
 ?>
 
 <!DOCTYPE html>
@@ -329,6 +334,11 @@ $saveUrl = '/applications/draft';
                             <span>Reference: <?= $escape($applicationNumber) ?></span>
                         <?php endif; ?>
                     </div>
+                    <?php if ($isCorrection): ?>
+                        <div class="application-notice" role="status">
+                            Your application needs corrections. Review the comments in your application history, update the requested information or documents, then resubmit for review.
+                        </div>
+                    <?php endif; ?>
                 </div>
             </header>
 
@@ -396,6 +406,7 @@ $saveUrl = '/applications/draft';
                     id="application-form"
                     action="<?= $saveUrl ?>"
                     method="POST"
+                    enctype="multipart/form-data"
                     class="dashboard-card application-form-card"
                 >
 
@@ -446,38 +457,38 @@ $saveUrl = '/applications/draft';
 
                                     <div class="application-field">
                                         <label for="date_of_birth">Date of birth <span class="required-mark">*</span></label>
-                                        <input type="date" id="date_of_birth" name="date_of_birth" required>
+                                        <input type="date" id="date_of_birth" name="date_of_birth" value="<?= $fieldValue('date_of_birth') ?>" required>
                                     </div>
 
                                     <div class="application-field">
                                         <label for="gender">Gender <span class="required-mark">*</span></label>
                                         <select id="gender" name="gender" required>
                                             <option value="">Select</option>
-                                            <option value="male">Male</option>
-                                            <option value="female">Female</option>
-                                            <option value="other">Other</option>
-                                            <option value="prefer_not_to_say">Prefer not to say</option>
+                                            <option value="male" <?= $isSelected('gender', 'male') ?>>Male</option>
+                                            <option value="female" <?= $isSelected('gender', 'female') ?>>Female</option>
+                                            <option value="other" <?= $isSelected('gender', 'other') ?>>Other</option>
+                                            <option value="prefer_not_to_say" <?= $isSelected('gender', 'prefer_not_to_say') ?>>Prefer not to say</option>
                                         </select>
                                     </div>
 
                                     <div class="application-field">
                                         <label for="national_id">National ID number</label>
-                                        <input type="text" id="national_id" name="national_id" maxlength="30">
+                                        <input type="text" id="national_id" name="national_id" maxlength="30" value="<?= $fieldValue('national_id') ?>">
                                         <small>Leave blank if you do not have a national ID.</small>
                                     </div>
 
                                     <div class="application-field">
                                         <label for="disability_status">Do you have a disability?</label>
                                         <select id="disability_status" name="disability_status">
-                                            <option value="no">No</option>
-                                            <option value="yes">Yes</option>
-                                            <option value="prefer_not_to_say">Prefer not to say</option>
+                                            <option value="no" <?= $isSelected('disability_status', 'no') ?>>No</option>
+                                            <option value="yes" <?= $isSelected('disability_status', 'yes') ?>>Yes</option>
+                                            <option value="prefer_not_to_say" <?= $isSelected('disability_status', 'prefer_not_to_say') ?>>Prefer not to say</option>
                                         </select>
                                     </div>
 
                                     <div class="application-field full">
                                         <label for="disability_details">Disability details, if applicable</label>
-                                        <textarea id="disability_details" name="disability_details"></textarea>
+                                        <textarea id="disability_details" name="disability_details"><?= $fieldValue('disability_details') ?></textarea>
                                     </div>
 
                                 </div>
@@ -493,39 +504,59 @@ $saveUrl = '/applications/draft';
                                 <div class="application-form-grid">
 
                                     <div class="application-field">
-                                        <label for="county_id">County ID <span class="required-mark">*</span></label>
-                                        <input type="number" id="county_id" name="county_id" min="1" required>
-                                        <small>We will connect this to the official county selector.</small>
+                                        <label for="county_id">County <span class="required-mark">*</span></label>
+                                        <select id="county_id" name="county_id" required>
+                                            <option value="">Select county</option>
+                                            <?php foreach ($counties as $county): ?>
+                                                <option value="<?= (int) $county['id'] ?>"<?= $isSelected('county_id', (string) $county['id']) ?>>
+                                                    <?= $escape($county['name']) ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
                                     </div>
 
                                     <div class="application-field">
-                                        <label for="constituency_id">Constituency ID <span class="required-mark">*</span></label>
-                                        <input type="number" id="constituency_id" name="constituency_id" min="1" required>
+                                        <label for="constituency_id">Electoral constituency <span class="required-mark">*</span></label>
+                                        <select id="constituency_id" name="constituency_id" required>
+                                            <option value="">Select constituency</option>
+                                            <?php foreach ($constituencies as $constituency): ?>
+                                                <option value="<?= (int) $constituency['id'] ?>" data-county-id="<?= (int) $constituency['county_id'] ?>"<?= $isSelected('constituency_id', (string) $constituency['id']) ?>>
+                                                    <?= $escape($constituency['name']) ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
                                     </div>
 
                                     <div class="application-field">
-                                        <label for="ward_id">Ward ID <span class="required-mark">*</span></label>
-                                        <input type="number" id="ward_id" name="ward_id" min="1" required>
+                                        <label for="ward_id">County Assembly ward <span class="required-mark">*</span></label>
+                                        <select id="ward_id" name="ward_id" required>
+                                            <option value="">Select ward</option>
+                                            <?php foreach ($wards as $ward): ?>
+                                                <option value="<?= (int) $ward['id'] ?>" data-constituency-id="<?= (int) $ward['constituency_id'] ?>"<?= $isSelected('ward_id', (string) $ward['id']) ?>>
+                                                    <?= $escape($ward['name']) ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
                                     </div>
 
                                     <div class="application-field">
                                         <label for="location_name">Location <span class="required-mark">*</span></label>
-                                        <input type="text" id="location_name" name="location_name" required>
+                                        <input type="text" id="location_name" name="location_name" value="<?= $fieldValue('location_name') ?>" required>
                                     </div>
 
                                     <div class="application-field">
                                         <label for="sub_location_name">Sub-location</label>
-                                        <input type="text" id="sub_location_name" name="sub_location_name">
+                                        <input type="text" id="sub_location_name" name="sub_location_name" value="<?= $fieldValue('sub_location_name') ?>">
                                     </div>
 
                                     <div class="application-field">
                                         <label for="village_or_estate">Village or estate</label>
-                                        <input type="text" id="village_or_estate" name="village_or_estate">
+                                        <input type="text" id="village_or_estate" name="village_or_estate" value="<?= $fieldValue('village_or_estate') ?>">
                                     </div>
 
                                     <div class="application-field full">
                                         <label for="physical_address">Physical address / directions</label>
-                                        <textarea id="physical_address" name="physical_address"></textarea>
+                                        <textarea id="physical_address" name="physical_address"><?= $fieldValue('physical_address') ?></textarea>
                                     </div>
 
                                 </div>
@@ -542,45 +573,45 @@ $saveUrl = '/applications/draft';
 
                                     <div class="application-field">
                                         <label for="guardian_name">Guardian full name <span class="required-mark">*</span></label>
-                                        <input type="text" id="guardian_name" name="guardian_name" required>
+                                        <input type="text" id="guardian_name" name="guardian_name" value="<?= $fieldValue('guardian_name') ?>" required>
                                     </div>
 
                                     <div class="application-field">
                                         <label for="guardian_relationship">Relationship to applicant <span class="required-mark">*</span></label>
                                         <select id="guardian_relationship" name="guardian_relationship" required>
                                             <option value="">Select relationship</option>
-                                            <option value="mother">Mother</option>
-                                            <option value="father">Father</option>
-                                            <option value="guardian">Guardian</option>
-                                            <option value="grandparent">Grandparent</option>
-                                            <option value="sibling">Sibling</option>
-                                            <option value="other">Other</option>
+                                            <option value="mother" <?= $isSelected('guardian_relationship', 'mother') ?>>Mother</option>
+                                            <option value="father" <?= $isSelected('guardian_relationship', 'father') ?>>Father</option>
+                                            <option value="guardian" <?= $isSelected('guardian_relationship', 'guardian') ?>>Guardian</option>
+                                            <option value="grandparent" <?= $isSelected('guardian_relationship', 'grandparent') ?>>Grandparent</option>
+                                            <option value="sibling" <?= $isSelected('guardian_relationship', 'sibling') ?>>Sibling</option>
+                                            <option value="other" <?= $isSelected('guardian_relationship', 'other') ?>>Other</option>
                                         </select>
                                     </div>
 
                                     <div class="application-field">
                                         <label for="guardian_phone">Guardian phone <span class="required-mark">*</span></label>
-                                        <input type="tel" id="guardian_phone" name="guardian_phone" required>
+                                        <input type="tel" id="guardian_phone" name="guardian_phone" value="<?= $fieldValue('guardian_phone') ?>" required>
                                     </div>
 
                                     <div class="application-field">
                                         <label for="guardian_alternative_phone">Alternative phone</label>
-                                        <input type="tel" id="guardian_alternative_phone" name="guardian_alternative_phone">
+                                        <input type="tel" id="guardian_alternative_phone" name="guardian_alternative_phone" value="<?= $fieldValue('guardian_alternative_phone') ?>">
                                     </div>
 
                                     <div class="application-field">
                                         <label for="emergency_contact">Emergency contact number <span class="required-mark">*</span></label>
-                                        <input type="tel" id="emergency_contact" name="emergency_contact" required>
+                                        <input type="tel" id="emergency_contact" name="emergency_contact" value="<?= $fieldValue('emergency_contact') ?>" required>
                                     </div>
 
                                     <div class="application-field">
                                         <label for="guardian_occupation">Guardian occupation</label>
-                                        <input type="text" id="guardian_occupation" name="guardian_occupation">
+                                        <input type="text" id="guardian_occupation" name="guardian_occupation" value="<?= $fieldValue('guardian_occupation') ?>">
                                     </div>
 
                                     <div class="application-field full">
                                         <label for="guardian_residence">Guardian residential location <span class="required-mark">*</span></label>
-                                        <textarea id="guardian_residence" name="guardian_residence" required></textarea>
+                                        <textarea id="guardian_residence" name="guardian_residence" required><?= $fieldValue('guardian_residence') ?></textarea>
                                     </div>
 
                                 </div>
@@ -593,37 +624,37 @@ $saveUrl = '/applications/draft';
                                         <label for="education_level">Education level <span class="required-mark">*</span></label>
                                         <select id="education_level" name="education_level" required>
                                             <option value="">Select education level</option>
-                                            <option value="primary">Primary</option>
-                                            <option value="junior_secondary">Junior Secondary</option>
-                                            <option value="senior_secondary">Senior Secondary</option>
-                                            <option value="high_school_844">High School (8-4-4)</option>
-                                            <option value="undergraduate">Undergraduate University</option>
+                                            <option value="primary" <?= $isSelected('education_level', 'primary') ?>>Primary</option>
+                                            <option value="junior_secondary" <?= $isSelected('education_level', 'junior_secondary') ?>>Junior Secondary</option>
+                                            <option value="senior_secondary" <?= $isSelected('education_level', 'senior_secondary') ?>>Senior Secondary</option>
+                                            <option value="high_school_844" <?= $isSelected('education_level', 'high_school_844') ?>>High School (8-4-4)</option>
+                                            <option value="undergraduate" <?= $isSelected('education_level', 'undergraduate') ?>>Undergraduate University</option>
                                         </select>
                                     </div>
 
                                     <div class="application-field">
                                         <label for="previous_institution">Previous school / institution</label>
-                                        <input type="text" id="previous_institution" name="previous_institution">
+                                        <input type="text" id="previous_institution" name="previous_institution" value="<?= $fieldValue('previous_institution') ?>">
                                     </div>
 
                                     <div class="application-field">
                                         <label for="previous_class">Last class / grade completed</label>
-                                        <input type="text" id="previous_class" name="previous_class">
+                                        <input type="text" id="previous_class" name="previous_class" value="<?= $fieldValue('previous_class') ?>">
                                     </div>
 
                                     <div class="application-field">
                                         <label for="education_pathway">Education pathway</label>
-                                        <input type="text" id="education_pathway" name="education_pathway">
+                                        <input type="text" id="education_pathway" name="education_pathway" value="<?= $fieldValue('education_pathway') ?>">
                                     </div>
 
                                     <div class="application-field">
                                         <label for="kcse_index_number">KCSE index number, if applicable</label>
-                                        <input type="text" id="kcse_index_number" name="kcse_index_number">
+                                        <input type="text" id="kcse_index_number" name="kcse_index_number" value="<?= $fieldValue('kcse_index_number') ?>">
                                     </div>
 
                                     <div class="application-field">
                                         <label for="examination_year">Examination year, if applicable</label>
-                                        <input type="number" id="examination_year" name="examination_year" min="1980" max="2100">
+                                        <input type="number" id="examination_year" name="examination_year" min="1980" max="2100" value="<?= $fieldValue('examination_year') ?>">
                                     </div>
 
                                 </div>
@@ -634,42 +665,42 @@ $saveUrl = '/applications/draft';
 
                                     <div class="application-field full">
                                         <label for="institution_name">Current institution <span class="required-mark">*</span></label>
-                                        <input type="text" id="institution_name" name="institution_name" required>
+                                        <input type="text" id="institution_name" name="institution_name" value="<?= $fieldValue('institution_name') ?>" required>
                                     </div>
 
                                     <div class="application-field">
                                         <label for="admission_number">Admission / registration number</label>
-                                        <input type="text" id="admission_number" name="admission_number">
+                                        <input type="text" id="admission_number" name="admission_number" value="<?= $fieldValue('admission_number') ?>">
                                     </div>
 
                                     <div class="application-field">
                                         <label for="course">Course / programme</label>
-                                        <input type="text" id="course" name="course">
+                                        <input type="text" id="course" name="course" value="<?= $fieldValue('course') ?>">
                                     </div>
 
                                     <div class="application-field">
                                         <label for="faculty">Faculty / department</label>
-                                        <input type="text" id="faculty" name="faculty">
+                                        <input type="text" id="faculty" name="faculty" value="<?= $fieldValue('faculty') ?>">
                                     </div>
 
                                     <div class="application-field">
                                         <label for="class_or_grade">Current class / grade</label>
-                                        <input type="text" id="class_or_grade" name="class_or_grade">
+                                        <input type="text" id="class_or_grade" name="class_or_grade" value="<?= $fieldValue('class_or_grade') ?>">
                                     </div>
 
                                     <div class="application-field">
                                         <label for="year_of_study">Year of study</label>
-                                        <input type="number" id="year_of_study" name="year_of_study" min="1" max="20">
+                                        <input type="number" id="year_of_study" name="year_of_study" min="1" max="20" value="<?= $fieldValue('year_of_study') ?>">
                                     </div>
 
                                     <div class="application-field">
                                         <label for="expected_completion_year">Expected completion year</label>
-                                        <input type="number" id="expected_completion_year" name="expected_completion_year" min="2026" max="2100">
+                                        <input type="number" id="expected_completion_year" name="expected_completion_year" min="2026" max="2100" value="<?= $fieldValue('expected_completion_year') ?>">
                                     </div>
 
                                     <div class="application-field">
                                         <label for="requested_amount">Amount requested (KSh)</label>
-                                        <input type="number" id="requested_amount" name="requested_amount" min="0.01" max="9999999999.99" step="0.01">
+                                        <input type="number" id="requested_amount" name="requested_amount" min="0.01" max="9999999999.99" step="0.01" value="<?= $fieldValue('requested_amount') ?>">
                                     </div>
 
                                 </div>
@@ -680,37 +711,37 @@ $saveUrl = '/applications/draft';
 
                                     <div class="application-field">
                                         <label for="household_size">Household size <span class="required-mark">*</span></label>
-                                        <input type="number" id="household_size" name="household_size" min="1" required>
+                                        <input type="number" id="household_size" name="household_size" min="1" value="<?= $fieldValue('household_size') ?>" required>
                                     </div>
 
                                     <div class="application-field">
                                         <label for="dependants_count">Number of dependants</label>
-                                        <input type="number" id="dependants_count" name="dependants_count" min="0">
+                                        <input type="number" id="dependants_count" name="dependants_count" min="0" value="<?= $fieldValue('dependants_count') ?>">
                                     </div>
 
                                     <div class="application-field">
                                         <label for="primary_income_source">Main household income source</label>
-                                        <input type="text" id="primary_income_source" name="primary_income_source">
+                                        <input type="text" id="primary_income_source" name="primary_income_source" value="<?= $fieldValue('primary_income_source') ?>">
                                     </div>
 
                                     <div class="application-field">
                                         <label for="parent_occupation">Parent / guardian occupation</label>
-                                        <input type="text" id="parent_occupation" name="parent_occupation">
+                                        <input type="text" id="parent_occupation" name="parent_occupation" value="<?= $fieldValue('parent_occupation') ?>">
                                     </div>
 
                                     <div class="application-field">
                                         <label for="household_income">Estimated monthly household income (KSh)</label>
-                                        <input type="number" id="household_income" name="household_income" min="0" step="0.01">
+                                        <input type="number" id="household_income" name="household_income" min="0" step="0.01" value="<?= $fieldValue('household_income') ?>">
                                     </div>
 
                                     <div class="application-field">
                                         <label for="other_assistance">Other financial assistance</label>
-                                        <input type="text" id="other_assistance" name="other_assistance">
+                                        <input type="text" id="other_assistance" name="other_assistance" value="<?= $fieldValue('other_assistance') ?>">
                                     </div>
 
                                     <div class="application-field full">
                                         <label for="financial_challenges">Explain your household's financial challenges <span class="required-mark">*</span></label>
-                                        <textarea id="financial_challenges" name="financial_challenges" required></textarea>
+                                        <textarea id="financial_challenges" name="financial_challenges" required><?= $fieldValue('financial_challenges') ?></textarea>
                                     </div>
 
                                 </div>
@@ -732,9 +763,13 @@ $saveUrl = '/applications/draft';
                                             id="birth_certificate"
                                             name="birth_certificate"
                                             accept=".pdf,.jpg,.jpeg,.png"
-                                            required
+                                            <?= empty($uploadedDocuments['birth_certificate']) ? 'required' : '' ?>
                                         >
-                                        <small>PDF, JPG or PNG. Maximum 5 MB.</small>
+                                        <small>PDF, JPG or PNG. Maximum 5 MB.
+                                            <?php if (!empty($uploadedDocuments['birth_certificate'])): ?>
+                                                Current upload: <?= $escape($uploadedDocuments['birth_certificate']['original_filename']) ?>
+                                            <?php endif; ?>
+                                        </small>
                                     </div>
 
                                     <?php foreach ($requirements as $requirement): ?>
@@ -765,12 +800,16 @@ $saveUrl = '/applications/draft';
                                                 id="document-<?= (int) $requirement['id'] ?>"
                                                 name="documents[<?= (int) $requirement['id'] ?>]"
                                                 accept="<?= $escape($accept) ?>"
+                                                <?= (bool) $requirement['is_mandatory'] && empty($uploadedDocuments[(string) $requirement['id']]) ? 'required' : '' ?>
                                             >
 
                                             <small>
                                                 Allowed formats:
                                                 <?= $escape(implode(', ', $formats)) ?>.
                                                 Maximum <?= (int) $requirement['max_size_mb'] ?> MB.
+                                                <?php if (!empty($uploadedDocuments[(string) $requirement['id']])): ?>
+                                                    Current upload: <?= $escape($uploadedDocuments[(string) $requirement['id']]['original_filename']) ?>
+                                                <?php endif; ?>
                                             </small>
                                         </div>
                                     <?php endforeach; ?>
@@ -787,7 +826,7 @@ $saveUrl = '/applications/draft';
 
                                 <div class="application-field full">
                                     <label>
-                                        <input type="checkbox" name="declaration" value="1" required>
+                                        <input type="checkbox" name="declaration" value="1" <?= ($old['declaration'] ?? '') === '1' ? 'checked' : '' ?> required>
                                         I confirm that the information I have
                                         provided is true and accurate to the
                                         best of my knowledge.
@@ -828,6 +867,7 @@ $saveUrl = '/applications/draft';
                                 name="save_draft"
                                 value="1"
                                 id="save-draft"
+                                formnovalidate
                             >
                                 Save draft
                             </button>
@@ -838,6 +878,17 @@ $saveUrl = '/applications/draft';
                                 id="next-step"
                             >
                                 Next
+                            </button>
+
+                            <button
+                                type="submit"
+                                class="btn btn-primary"
+                                id="submit-application"
+                                formaction="<?= $escape($submissionUrl) ?>"
+                                formnovalidate
+                                hidden
+                            >
+                                Submit application
                             </button>
 
                         </div>
@@ -866,7 +917,35 @@ $saveUrl = '/applications/draft';
     const currentStepInput = document.getElementById('current_step');
     const previousButton = document.getElementById('previous-step');
     const nextButton = document.getElementById('next-step');
+    const submitButton = document.getElementById('submit-application');
     const form = document.getElementById('application-form');
+    const countySelect = document.getElementById('county_id');
+    const constituencySelect = document.getElementById('constituency_id');
+    const wardSelect = document.getElementById('ward_id');
+
+    function filterLocationOptions(select, parentAttribute, parentId) {
+        Array.from(select.options).forEach((option, index) => {
+            if (index > 0) {
+                option.hidden = option.dataset[parentAttribute] !== parentId;
+            }
+        });
+        if (select.selectedOptions[0]?.hidden) {
+            select.value = '';
+        }
+    }
+
+    countySelect.addEventListener('change', () => {
+        constituencySelect.value = '';
+        wardSelect.value = '';
+        filterLocationOptions(constituencySelect, 'countyId', countySelect.value);
+        filterLocationOptions(wardSelect, 'constituencyId', '');
+    });
+    constituencySelect.addEventListener('change', () => {
+        wardSelect.value = '';
+        filterLocationOptions(wardSelect, 'constituencyId', constituencySelect.value);
+    });
+    filterLocationOptions(constituencySelect, 'countyId', countySelect.value);
+    filterLocationOptions(wardSelect, 'constituencyId', constituencySelect.value);
 
     function showStep(step) {
         currentStep = Math.max(1, Math.min(totalSteps, step));
@@ -903,6 +982,8 @@ $saveUrl = '/applications/draft';
 
         nextButton.textContent =
             currentStep === totalSteps ? 'Review complete' : 'Next';
+        nextButton.hidden = currentStep === totalSteps;
+        submitButton.hidden = currentStep !== totalSteps;
 
         document.getElementById('save-status').textContent =
             'Remember to save your draft before leaving.';
@@ -939,7 +1020,7 @@ $saveUrl = '/applications/draft';
             showStep(currentStep + 1);
         } else {
             document.getElementById('save-status').textContent =
-                'Review your information, then save your draft.';
+                'Submit your completed application when you are ready.';
         }
     });
 
@@ -954,11 +1035,13 @@ $saveUrl = '/applications/draft';
         });
     });
 
-    form.addEventListener('submit', () => {
+    form.addEventListener('submit', event => {
         currentStepInput.value = String(currentStep);
 
-        document.getElementById('save-status').textContent =
-            'Saving your draft...';
+        const isFinalSubmission = event.submitter?.id === 'submit-application';
+        document.getElementById('save-status').textContent = isFinalSubmission
+            ? 'Submitting your application...'
+            : 'Saving your draft...';
     });
 
     showStep(currentStep);

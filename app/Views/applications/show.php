@@ -67,6 +67,14 @@ $statusLabels = [
                         ? $escape(date('d M Y H:i', strtotime($application['submission_date'])))
                         : 'Not submitted' ?>
                 </p>
+                <?php if (in_array($application['status'], ['incomplete', 'returned'], true)): ?>
+                    <p class="application-notice">
+                        Review the status history for the requested corrections, then update your application.
+                    </p>
+                    <a class="btn btn-primary" href="/applications/draft?id=<?= (int) $application['id'] ?>">
+                        Correct and resubmit
+                    </a>
+                <?php endif; ?>
             </article>
 
             <article class="dashboard-card">

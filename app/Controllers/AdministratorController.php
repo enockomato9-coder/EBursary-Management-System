@@ -516,16 +516,27 @@ final class AdministratorController
     public function applications(): void
     {
         $user = $this->requireAdministrator();
-        $statement = $this->db->query(
+        [$filters, $where, $parameters] = $this->applicationGeographyFilter();
+        [$counties, $constituencies, $wards] = $this->geographyOptions();
+        $statement = $this->db->prepare(
             'SELECT a.id, a.application_number, a.requested_amount, a.status,
                     a.submission_date, ap.period_name, bp.name AS programme_name,
-                    u.full_name AS student_name
+                    u.full_name AS student_name,
+                    c.name AS residence_county,
+                    co.name AS residence_constituency,
+                    w.name AS residence_ward
              FROM applications a
              INNER JOIN application_periods ap ON ap.id = a.period_id
              INNER JOIN bursary_programmes bp ON bp.id = ap.programme_id
              INNER JOIN users u ON u.id = a.student_id
+             LEFT JOIN application_residences res ON res.application_id = a.id
+             LEFT JOIN counties c ON c.id = res.county_id
+             LEFT JOIN constituencies co ON co.id = res.constituency_id
+             LEFT JOIN wards w ON w.id = res.ward_id
+             ' . $where . '
              ORDER BY a.created_at DESC'
         );
+        $statement->execute($parameters);
         $applications = $statement->fetchAll(PDO::FETCH_ASSOC);
         $csrfToken = $this->csrfToken();
 
@@ -793,22 +804,149 @@ final class AdministratorController
     public function reports(): void
     {
         $user = $this->requireAdministrator();
-        $summary = $this->db->query(
+        [$filters, $where, $parameters] = $this->applicationGeographyFilter();
+        [$counties, $constituencies, $wards] = $this->geographyOptions();
+        $summaryQuery = $this->db->prepare(
             'SELECT status, COUNT(*) AS application_count
-             FROM applications GROUP BY status ORDER BY status'
-        )->fetchAll(PDO::FETCH_ASSOC);
-        $byProgramme = $this->db->query(
+             FROM applications a
+             LEFT JOIN application_residences res ON res.application_id = a.id
+             ' . $where . '
+             GROUP BY status ORDER BY status'
+        );
+        $summaryQuery->execute($parameters);
+        $summary = $summaryQuery->fetchAll(PDO::FETCH_ASSOC);
+        $byProgrammeQuery = $this->db->prepare(
             "SELECT bp.name AS programme_name, COUNT(a.id) AS application_count,
                     SUM(CASE WHEN a.status IN ('approved', 'allocated', 'disbursed')
                         THEN 1 ELSE 0 END) AS successful_count
              FROM bursary_programmes bp
              LEFT JOIN application_periods ap ON ap.programme_id = bp.id
              LEFT JOIN applications a ON a.period_id = ap.id
+             LEFT JOIN application_residences res ON res.application_id = a.id
+             " . $where . "
              GROUP BY bp.id, bp.name
              ORDER BY bp.name"
-        )->fetchAll(PDO::FETCH_ASSOC);
+        );
+        $byProgrammeQuery->execute($parameters);
+        $byProgramme = $byProgrammeQuery->fetchAll(PDO::FETCH_ASSOC);
+        $byGeographyQuery = $this->db->prepare(
+            "SELECT c.name AS county_name, co.name AS constituency_name,
+                    w.name AS ward_name, COUNT(a.id) AS application_count
+             FROM applications a
+             LEFT JOIN application_residences res ON res.application_id = a.id
+             LEFT JOIN counties c ON c.id = res.county_id
+             LEFT JOIN constituencies co ON co.id = res.constituency_id
+             LEFT JOIN wards w ON w.id = res.ward_id
+             " . $where . "
+             GROUP BY c.id, c.name, co.id, co.name, w.id, w.name
+             ORDER BY c.name, co.name, w.name"
+        );
+        $byGeographyQuery->execute($parameters);
+        $byGeography = $byGeographyQuery->fetchAll(PDO::FETCH_ASSOC);
 
         require dirname(__DIR__) . '/Views/administrator/reports.php';
+    }
+
+    /**
+     * Validate requested parent-child filter IDs before building SQL predicates.
+     *
+     * @return array{0:array{county_id:?int,constituency_id:?int,ward_id:?int},1:string,2:array<string,int>}
+     */
+    private function applicationGeographyFilter(): array
+    {
+        $filters = [];
+        foreach (['county_id', 'constituency_id', 'ward_id'] as $field) {
+            $value = $_GET[$field] ?? '';
+            if ($value === '') {
+                $filters[$field] = null;
+                continue;
+            }
+            if (!is_string($value) && !is_int($value)) {
+                http_response_code(422);
+                exit('Choose valid geographic filters.');
+            }
+            $id = filter_var($value, FILTER_VALIDATE_INT);
+            if ($id === false || $id < 1) {
+                http_response_code(422);
+                exit('Choose valid geographic filters.');
+            }
+            $filters[$field] = $id;
+        }
+
+        if ($filters['county_id'] !== null) {
+            $statement = $this->db->prepare('SELECT id FROM counties WHERE id = :id');
+            $statement->execute(['id' => $filters['county_id']]);
+            if (!$statement->fetchColumn()) {
+                http_response_code(422);
+                exit('The selected county does not exist.');
+            }
+        }
+
+        if ($filters['constituency_id'] !== null) {
+            $statement = $this->db->prepare(
+                'SELECT county_id FROM constituencies WHERE id = :id'
+            );
+            $statement->execute(['id' => $filters['constituency_id']]);
+            $parentCounty = $statement->fetchColumn();
+            if (
+                $parentCounty === false ||
+                $filters['county_id'] === null ||
+                (int) $parentCounty !== $filters['county_id']
+            ) {
+                http_response_code(422);
+                exit('The selected constituency does not belong to the selected county.');
+            }
+        }
+
+        if ($filters['ward_id'] !== null) {
+            $statement = $this->db->prepare(
+                'SELECT co.county_id, w.constituency_id
+                 FROM wards w
+                 INNER JOIN constituencies co ON co.id = w.constituency_id
+                 WHERE w.id = :id'
+            );
+            $statement->execute(['id' => $filters['ward_id']]);
+            $parent = $statement->fetch(PDO::FETCH_ASSOC);
+            if (
+                !$parent ||
+                $filters['county_id'] === null ||
+                $filters['constituency_id'] === null ||
+                (int) $parent['county_id'] !== $filters['county_id'] ||
+                (int) $parent['constituency_id'] !== $filters['constituency_id']
+            ) {
+                http_response_code(422);
+                exit('The selected ward does not belong to the selected constituency and county.');
+            }
+        }
+
+        $predicates = [];
+        $parameters = [];
+        foreach ($filters as $field => $id) {
+            if ($id !== null) {
+                $predicates[] = 'res.' . $field . ' = :' . $field;
+                $parameters[$field] = $id;
+            }
+        }
+
+        return [
+            $filters,
+            $predicates === [] ? '' : 'WHERE ' . implode(' AND ', $predicates),
+            $parameters,
+        ];
+    }
+
+    private function geographyOptions(): array
+    {
+        return [
+            $this->db->query('SELECT id, name FROM counties ORDER BY name')
+                ->fetchAll(PDO::FETCH_ASSOC),
+            $this->db->query(
+                'SELECT id, county_id, name FROM constituencies ORDER BY name'
+            )->fetchAll(PDO::FETCH_ASSOC),
+            $this->db->query(
+                'SELECT id, constituency_id, name FROM wards ORDER BY name'
+            )->fetchAll(PDO::FETCH_ASSOC),
+        ];
     }
 
     private function requireAdministrator(): array
@@ -819,8 +957,10 @@ final class AdministratorController
             exit;
         }
         $statement = $this->db->prepare(
-            "SELECT id, full_name FROM users
-             WHERE id = :id AND role = 'administrator' AND is_active = 1
+            "SELECT id, full_name, role FROM users
+             WHERE id = :id
+               AND role IN ('administrator', 'system_admin')
+               AND is_active = 1
              LIMIT 1"
         );
         $statement->execute(['id' => $userId]);
