@@ -4,6 +4,18 @@
 
 EBursary is an academic demonstration prototype for digitizing bursary applications and administration in Kenya. It is not an officially deployed government system.
 
+## UI Preview
+
+These screenshots are rendered from the current dashboard templates and styles using fictional preview names and empty application data. They show the interface only; they are not connected to a live database or real user accounts.
+
+### Student Dashboard
+
+![EBursary student dashboard preview](./docs/screenshots/student-dashboard.png)
+
+### Administrator Dashboard
+
+![EBursary administrator dashboard preview](./docs/screenshots/administrator-dashboard.png)
+
 ## Current implementation
 
 - Native PHP 8.2, PDO, MySQL/MariaDB, HTML, CSS and vanilla JavaScript.
