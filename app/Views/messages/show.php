@@ -1,13 +1,13 @@
 <?php
 declare(strict_types=1);
 
-$sidebarLabel = 'EPay workspace';
+$sidebarLabel = 'EBursary workspace';
 $sidebarRole = match ($user['role']) {
     'student' => 'Student',
     'reviewer' => 'Application Reviewer',
     'administrator' => 'Administrator',
     'system_admin' => 'System Administrator',
-    default => 'EPay User',
+    default => 'EBursary User',
 };
 $sidebarShowAccount = true;
 $escape = static fn ($value): string => htmlspecialchars(
@@ -21,20 +21,20 @@ $escape = static fn ($value): string => htmlspecialchars(
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= $escape($conversation['subject']) ?> | EPay Messages</title>
+    <title><?= $escape($conversation['subject']) ?> | EBursary Messages</title>
     <script src="/assets/js/dashboard.js"></script>
     <link rel="stylesheet" href="/assets/css/dashboard.css">
     <style>
         .thread { max-width:1000px; margin:0 auto; }
         .thread-heading,.thread-message,.thread-reply { padding:20px; }
-        .thread-message { border-top:1px solid var(--epay-border); }
+        .thread-message { border-top:1px solid var(--ebursary-border); }
         .thread-message.mine { background:#f8f5fc; }
-        .thread-message header { display:flex; justify-content:space-between; gap:12px; color:var(--epay-muted); font-size:13px; }
+        .thread-message header { display:flex; justify-content:space-between; gap:12px; color:var(--ebursary-muted); font-size:13px; }
         .thread-message p { white-space:pre-wrap; overflow-wrap:anywhere; }
         .thread-attachments { display:flex; flex-wrap:wrap; gap:10px; }
-        .thread-attachments a { color:var(--epay-teal); }
-        .thread-reply { border-top:1px solid var(--epay-border); }
-        .thread-reply textarea { width:100%; min-height:110px; padding:12px; border:1px solid var(--epay-border); border-radius:8px; font:inherit; }
+        .thread-attachments a { color:var(--ebursary-teal); }
+        .thread-reply { border-top:1px solid var(--ebursary-border); }
+        .thread-reply textarea { width:100%; min-height:110px; padding:12px; border:1px solid var(--ebursary-border); border-radius:8px; font:inherit; }
         @media(max-width:600px) { .thread-heading,.thread-message,.thread-reply { padding:14px; } }
     </style>
 </head>

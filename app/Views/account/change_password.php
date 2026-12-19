@@ -13,7 +13,7 @@ $escape = static fn ($value): string => htmlspecialchars(
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Change Password | EPay</title>
+    <title>Change Password | EBursary</title>
     <script src="/assets/js/dashboard.js" defer></script>
     <link rel="stylesheet" href="/assets/css/dashboard.css">
 </head>

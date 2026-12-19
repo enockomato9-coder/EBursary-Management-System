@@ -253,7 +253,7 @@ try {
         }
     }
 
-    $lockName = 'epay_management_schema_migrations';
+    $lockName = 'ebursary_management_schema_migrations';
     $lockStatement = $pdo->prepare('SELECT GET_LOCK(:lock_name, 30)');
     $lockStatement->execute(['lock_name' => $lockName]);
     if ((int) $lockStatement->fetchColumn() !== 1) {

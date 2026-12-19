@@ -249,7 +249,7 @@ final class ReviewController
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
             }
-            error_log('EPay review submission error: ' . $exception->getMessage());
+            error_log('EBursary review submission error: ' . $exception->getMessage());
             http_response_code(500);
             exit('The review could not be saved. Please try again.');
         }

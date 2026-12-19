@@ -188,10 +188,10 @@ $icon = static function (string $name): string {
 
     <meta
         name="description"
-        content="EPay Student Dashboard - Manage your bursary applications and educational funding information."
+        content="EBursary Student Dashboard - Manage your bursary applications and educational funding information."
     >
 
-    <title>Student Dashboard | EPay</title>
+    <title>Student Dashboard | EBursary</title>
 
     <script src="/assets/js/dashboard.js"></script>
     <link rel="stylesheet" href="/assets/css/dashboard.css">
@@ -294,7 +294,7 @@ $icon = static function (string $name): string {
             align-items: center;
             gap: 8px;
             margin-top: 20px;
-            color: var(--epay-teal);
+            color: var(--ebursary-teal);
             font-weight: 750;
             font-size: 13px;
         }
@@ -323,7 +323,7 @@ $icon = static function (string $name): string {
             display: flex;
             gap: 15px;
             padding: 14px 0;
-            border-bottom: 1px solid var(--epay-border);
+            border-bottom: 1px solid var(--ebursary-border);
         }
 
         .journey-item:last-child {
@@ -335,8 +335,8 @@ $icon = static function (string $name): string {
             width: 38px;
             height: 38px;
             border-radius: 12px;
-            background: var(--epay-teal-light);
-            color: var(--epay-teal);
+            background: var(--ebursary-teal-light);
+            color: var(--ebursary-teal);
         }
 
         .journey-icon svg {
@@ -346,13 +346,13 @@ $icon = static function (string $name): string {
 
         .journey-item h4 {
             margin: 0 0 3px;
-            color: var(--epay-navy);
+            color: var(--ebursary-navy);
             font-size: 13px;
         }
 
         .journey-item p {
             margin: 0;
-            color: var(--epay-muted);
+            color: var(--ebursary-muted);
             font-size: 12px;
         }
 
@@ -404,19 +404,19 @@ $icon = static function (string $name): string {
             height: 39px;
             flex-shrink: 0;
             border-radius: 11px;
-            background: var(--epay-teal-light);
-            color: var(--epay-teal);
+            background: var(--ebursary-teal-light);
+            color: var(--ebursary-teal);
         }
 
         .feature-item strong {
             display: block;
-            color: var(--epay-navy);
+            color: var(--ebursary-navy);
             font-size: 13px;
         }
 
         .feature-item small {
             display: block;
-            color: var(--epay-muted);
+            color: var(--ebursary-muted);
             font-size: 11px;
         }
 
@@ -427,13 +427,13 @@ $icon = static function (string $name): string {
             gap: 12px;
             margin-top: 45px;
             padding: 20px 0;
-            border-top: 1px solid var(--epay-border);
-            color: var(--epay-muted);
+            border-top: 1px solid var(--ebursary-border);
+            color: var(--ebursary-muted);
             font-size: 12px;
         }
 
         .student-footer strong {
-            color: var(--epay-navy);
+            color: var(--ebursary-navy);
         }
 
         @media (max-width: 1050px) {
@@ -601,7 +601,7 @@ $icon = static function (string $name): string {
 
                 <div class="welcome-date">
                     <?= $icon('shield') ?>
-                    Your EPay student workspace
+                    Your EBursary student workspace
                 </div>
 
             </div>
@@ -1209,7 +1209,7 @@ $icon = static function (string $name): string {
         <footer class="student-footer">
 
             <span>
-                <strong>EPay Management System</strong>
+                <strong>EBursary Management System</strong>
                 · Student Workspace
             </span>
 

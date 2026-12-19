@@ -198,7 +198,7 @@ final class MessageController
                 http_response_code(422);
                 exit($exception->getMessage());
             }
-            error_log('EPay conversation creation error: ' . $exception->getMessage());
+            error_log('EBursary conversation creation error: ' . $exception->getMessage());
             http_response_code(500);
             exit('The conversation could not be created.');
         }
@@ -361,7 +361,7 @@ final class MessageController
                 http_response_code(422);
                 exit($exception->getMessage());
             }
-            error_log('EPay message send error: ' . $exception->getMessage());
+            error_log('EBursary message send error: ' . $exception->getMessage());
             http_response_code(500);
             exit('The message could not be sent.');
         }
@@ -465,7 +465,7 @@ final class MessageController
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
             }
-            error_log('EPay support closure error: ' . $exception->getMessage());
+            error_log('EBursary support closure error: ' . $exception->getMessage());
             http_response_code(500);
             exit('The support conversation could not be closed.');
         }
@@ -866,7 +866,7 @@ final class MessageController
         foreach (array_unique($relativePaths) as $relativePath) {
             $path = $this->privateFile($relativePath);
             if ($path !== false && !unlink($path)) {
-                error_log('EPay could not remove a failed message attachment.');
+                error_log('EBursary could not remove a failed message attachment.');
             }
         }
     }

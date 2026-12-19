@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 $sidebarLabel = $sidebarLabel ?? 'Workspace';
-$sidebarRole = $sidebarRole ?? 'EPay User';
-$sidebarName = trim((string) ($user['full_name'] ?? 'EPay User'));
+$sidebarRole = $sidebarRole ?? 'EBursary User';
+$sidebarName = trim((string) ($user['full_name'] ?? 'EBursary User'));
 $sidebarEmail = (string) ($user['email'] ?? '');
 $sidebarRoleKey = (string) ($user['role'] ?? '');
 
@@ -154,12 +154,12 @@ $sidebarCurrentQuery = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_QUERY) 
 
     <div class="sidebar-brand-row">
 
-        <a href="/dashboard" class="brand" aria-label="EPay Dashboard">
+        <a href="/dashboard" class="brand" aria-label="EBursary Dashboard">
 
             <img
                 class="brand-logo"
-                src="/assets/images/EPay%20logo.png"
-                alt="EPay Bursary Management"
+                src="/assets/images/ebursary-logo.svg"
+                alt="EBursary"
             >
 
         </a>

@@ -280,7 +280,7 @@ final class AuthController
                         }
 
                         error_log(
-                            'EPay registration error: ' .
+                            'EBursary registration error: ' .
                             $exception->getMessage()
                         );
 
@@ -493,7 +493,7 @@ final class AuthController
                         }
                     } catch (Throwable $exception) {
                         error_log(
-                            'EPay login error: ' .
+                            'EBursary login error: ' .
                             $exception->getMessage()
                         );
 
@@ -670,7 +670,7 @@ final class AuthController
                         }
 
                         error_log(
-                            'EPay password update error: ' .
+                            'EBursary password update error: ' .
                             $exception->getMessage()
                         );
 

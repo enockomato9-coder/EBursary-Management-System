@@ -1,30 +1,30 @@
 
 :root {
-    /* EPay purple, white, and gold identity */
-    --epay-navy: #3B176D;
-    --epay-navy-light: #7138C8;
+    /* EBursary purple, white, and gold identity */
+    --ebursary-navy: #3B176D;
+    --ebursary-navy-light: #7138C8;
 
     /* Primary action colours */
-    --epay-teal: #7138C8;
-    --epay-teal-light: #F1EBFA;
+    --ebursary-teal: #7138C8;
+    --ebursary-teal-light: #F1EBFA;
 
     /* Accent colours */
-    --epay-gold: #F2B84B;
-    --epay-background: #F7F5FA;
-    --epay-surface: #FFFFFF;
+    --ebursary-gold: #F2B84B;
+    --ebursary-background: #F7F5FA;
+    --ebursary-surface: #FFFFFF;
 
     /* Typography */
-    --epay-text: #2A2133;
-    --epay-muted: #756B80;
+    --ebursary-text: #2A2133;
+    --ebursary-muted: #756B80;
 
     /* Borders and feedback */
-    --epay-border: #E4DDED;
-    --epay-success: #1B7448;
-    --epay-danger: #D04459;
+    --ebursary-border: #E4DDED;
+    --ebursary-success: #1B7448;
+    --ebursary-danger: #D04459;
 
     /* Design system */
-    --epay-radius: 16px;
-    --epay-shadow: 0 8px 30px rgba(59, 23, 109, 0.07);
+    --ebursary-radius: 16px;
+    --ebursary-shadow: 0 8px 30px rgba(59, 23, 109, 0.07);
 }
 
 * {
@@ -33,8 +33,8 @@
 
 body {
     margin: 0;
-    background: var(--epay-background);
-    color: var(--epay-text);
+    background: var(--ebursary-background);
+    color: var(--ebursary-text);
     font-family: Inter, "Segoe UI", Arial, sans-serif;
     font-size: 14px;
     line-height: 1.6;
@@ -59,7 +59,7 @@ textarea {
 .form-group label {
     display: block;
     margin-bottom: 6px;
-    color: var(--epay-text);
+    color: var(--ebursary-text);
     font-weight: 650;
 }
 
@@ -69,10 +69,10 @@ textarea {
     width: 100%;
     min-height: 44px;
     padding: 10px 12px;
-    border: 1px solid var(--epay-border);
+    border: 1px solid var(--ebursary-border);
     border-radius: 9px;
     background: #fff;
-    color: var(--epay-text);
+    color: var(--ebursary-text);
 }
 
 .form-group textarea {
@@ -84,21 +84,21 @@ textarea {
 .form-group select:focus,
 .form-group textarea:focus {
     outline: 3px solid rgba(113, 56, 200, .2);
-    border-color: var(--epay-teal);
+    border-color: var(--ebursary-teal);
 }
 
 .form-group small {
     display: block;
     margin-top: 6px;
-    color: var(--epay-muted);
+    color: var(--ebursary-muted);
 }
 
 .applications-panel {
     padding: 22px;
-    border: 1px solid var(--epay-border);
-    border-radius: var(--epay-radius);
-    background: var(--epay-surface);
-    box-shadow: var(--epay-shadow);
+    border: 1px solid var(--ebursary-border);
+    border-radius: var(--ebursary-radius);
+    background: var(--ebursary-surface);
+    box-shadow: var(--ebursary-shadow);
 }
 
 .applications-table-wrapper {
@@ -114,19 +114,19 @@ textarea {
 .applications-table th,
 .applications-table td {
     padding: 13px 12px;
-    border-bottom: 1px solid var(--epay-border);
+    border-bottom: 1px solid var(--ebursary-border);
     vertical-align: middle;
 }
 
 .applications-table th {
-    color: var(--epay-muted);
+    color: var(--ebursary-muted);
     font-size: 11px;
     letter-spacing: .06em;
     text-transform: uppercase;
 }
 
 .applications-table td small {
-    color: var(--epay-muted);
+    color: var(--ebursary-muted);
 }
 
 .inline-form {
@@ -141,10 +141,10 @@ textarea {
     min-width: 90px;
     min-height: 40px;
     padding: 7px 9px;
-    border: 1px solid var(--epay-border);
+    border: 1px solid var(--ebursary-border);
     border-radius: 8px;
     background: #fff;
-    color: var(--epay-text);
+    color: var(--ebursary-text);
 }
 
 .sr-only {
@@ -170,7 +170,7 @@ textarea {
     width: 260px;
     min-height: 100vh;
     padding: 26px 18px;
-    background: var(--epay-navy);
+    background: var(--ebursary-navy);
     color: #fff;
     display: flex;
     flex-direction: column;
@@ -202,7 +202,7 @@ textarea {
     display: grid;
     place-items: center;
     border-radius: 13px;
-    background: var(--epay-teal);
+    background: var(--ebursary-teal);
     color: #fff;
     font-size: 21px;
     font-weight: 800;
@@ -271,7 +271,7 @@ textarea {
 }
 
 .sidebar-link.active {
-    background: var(--epay-teal);
+    background: var(--ebursary-teal);
     color: #fff;
     box-shadow: 0 5px 18px rgba(23,107,135,.25);
 }
@@ -302,8 +302,8 @@ textarea {
     display: grid;
     place-items: center;
     border-radius: 50%;
-    background: var(--epay-gold);
-    color: var(--epay-navy);
+    background: var(--ebursary-gold);
+    color: var(--ebursary-navy);
     font-weight: 800;
 }
 
@@ -336,7 +336,7 @@ textarea {
 
 .page-heading h1 {
     margin: 0;
-    color: var(--epay-navy);
+    color: var(--ebursary-navy);
     font-size: clamp(23px, 3vw, 30px);
     font-weight: 750;
     letter-spacing: -.7px;
@@ -344,7 +344,7 @@ textarea {
 
 .page-heading p {
     margin: 5px 0 0;
-    color: var(--epay-muted);
+    color: var(--ebursary-muted);
 }
 
 .topbar-actions {
@@ -362,8 +362,8 @@ textarea {
     border-radius: 20px;
     background: linear-gradient(
         115deg,
-        var(--epay-navy),
-        var(--epay-teal)
+        var(--ebursary-navy),
+        var(--ebursary-teal)
     );
     color: #fff;
     box-shadow: 0 12px 30px rgba(16,27,50,.12);
@@ -417,7 +417,7 @@ textarea {
 
 .section-heading h2 {
     margin: 0;
-    color: var(--epay-navy);
+    color: var(--ebursary-navy);
     font-size: 18px;
     font-weight: 750;
 }
@@ -431,10 +431,10 @@ textarea {
 .dashboard-card {
     min-width: 0;
     padding: 22px;
-    border: 1px solid var(--epay-border);
-    border-radius: var(--epay-radius);
-    background: var(--epay-surface);
-    box-shadow: var(--epay-shadow);
+    border: 1px solid var(--ebursary-border);
+    border-radius: var(--ebursary-radius);
+    background: var(--ebursary-surface);
+    box-shadow: var(--ebursary-shadow);
     transition: transform .25s ease, box-shadow .25s ease;
 }
 
@@ -445,13 +445,13 @@ textarea {
 
 .dashboard-card h3 {
     margin: 0 0 8px;
-    color: var(--epay-navy);
+    color: var(--ebursary-navy);
     font-size: 16px;
 }
 
 .dashboard-card p {
     margin: 0;
-    color: var(--epay-muted);
+    color: var(--ebursary-muted);
 }
 
 .card-icon {
@@ -461,8 +461,8 @@ textarea {
     place-items: center;
     margin-bottom: 17px;
     border-radius: 13px;
-    background: var(--epay-teal-light);
-    color: var(--epay-teal);
+    background: var(--ebursary-teal-light);
+    color: var(--ebursary-teal);
     font-size: 20px;
 }
 
@@ -488,7 +488,7 @@ textarea {
 }
 
 .btn-primary {
-    background: var(--epay-teal);
+    background: var(--ebursary-teal);
     color: #fff;
 }
 
@@ -498,14 +498,14 @@ textarea {
 }
 
 .btn-gold {
-    background: var(--epay-gold);
-    color: var(--epay-navy);
+    background: var(--ebursary-gold);
+    color: var(--ebursary-navy);
 }
 
 .btn-outline {
-    border: 1px solid var(--epay-border);
+    border: 1px solid var(--ebursary-border);
     background: #fff;
-    color: var(--epay-navy);
+    color: var(--ebursary-navy);
 }
 
 /* Status labels */
@@ -523,7 +523,7 @@ textarea {
 
 .status.success {
     background: #e5f5ed;
-    color: var(--epay-success);
+    color: var(--ebursary-success);
 }
 
 .status.warning {
@@ -533,7 +533,7 @@ textarea {
 
 .status.danger {
     background: #fcebed;
-    color: var(--epay-danger);
+    color: var(--ebursary-danger);
 }
 
 /* Empty states */
@@ -541,25 +541,25 @@ textarea {
 .empty-state {
     padding: 35px 20px;
     border: 1px dashed #d4dce7;
-    border-radius: var(--epay-radius);
+    border-radius: var(--ebursary-radius);
     background: rgba(255,255,255,.65);
     text-align: center;
 }
 
 .empty-state-icon {
     margin-bottom: 12px;
-    color: var(--epay-teal);
+    color: var(--ebursary-teal);
     font-size: 35px;
 }
 
 .empty-state h3 {
     margin: 0 0 6px;
-    color: var(--epay-navy);
+    color: var(--ebursary-navy);
 }
 
 .empty-state p {
     margin: 0;
-    color: var(--epay-muted);
+    color: var(--ebursary-muted);
 }
 
 /* Animations */
@@ -669,7 +669,7 @@ textarea {
 /* Interactive focus states */
 .sidebar-link:focus-visible,
 .btn:focus-visible {
-    outline: 3px solid var(--epay-gold);
+    outline: 3px solid var(--ebursary-gold);
     outline-offset: 3px;
 }
 
@@ -689,7 +689,7 @@ button:disabled {
     }
 }
 
-/* EPay official brand logo */
+/* EBursary official brand logo */
 .brand-icon {
     width: 175px;
     height: 58px;
@@ -709,8 +709,8 @@ button:disabled {
     object-position: left center;
 }
 
-/* Official EPay brand presentation */
-/* EPay logo white background panel */
+/* Official EBursary brand presentation */
+/* EBursary logo white background panel */
 .brand {
     display: flex;
     align-items: center;
@@ -850,7 +850,7 @@ button:disabled {
 .sidebar-link:focus-visible,
 .sidebar-toggle:focus-visible,
 .sidebar-menu-button:focus-visible {
-    outline: 3px solid var(--epay-gold);
+    outline: 3px solid var(--ebursary-gold);
     outline-offset: 3px;
 }
 
@@ -997,8 +997,8 @@ button:disabled {
         left: 14px;
         z-index: 103;
         display: grid;
-        border-color: var(--epay-border);
-        background: var(--epay-navy);
+        border-color: var(--ebursary-border);
+        background: var(--ebursary-navy);
         box-shadow: 0 3px 12px rgba(0, 0, 0, .15);
     }
 
@@ -1042,7 +1042,7 @@ button:disabled {
 }
 
 
-/* Enhanced EPay student dashboard cards */
+/* Enhanced EBursary student dashboard cards */
 
 .student-card {
     transition: transform .28s ease, box-shadow .28s ease;
@@ -1068,20 +1068,20 @@ button:disabled {
 
 .journey-item:hover .journey-icon,
 .feature-item:hover .feature-icon {
-    background: var(--epay-navy);
-    color: var(--epay-gold);
+    background: var(--ebursary-navy);
+    color: var(--ebursary-gold);
     transition: .25s ease;
 }
 
 .account-trigger:focus-visible,
 .account-menu-item:focus-visible {
-    outline: 3px solid var(--epay-gold);
+    outline: 3px solid var(--ebursary-gold);
     outline-offset: 3px;
 }
 
 
 /* =====================================
-   EPay Account Menu - Final Styling
+   EBursary Account Menu - Final Styling
 ===================================== */
 
 .student-topbar {
@@ -1106,10 +1106,10 @@ button:disabled {
     gap: 11px;
     min-height: 54px;
     padding: 6px 14px 6px 7px;
-    border: 1px solid var(--epay-border);
+    border: 1px solid var(--ebursary-border);
     border-radius: 40px;
     background: #ffffff;
-    color: var(--epay-navy);
+    color: var(--ebursary-navy);
     font-family: inherit;
     font-size: 13px;
     cursor: pointer;
@@ -1119,7 +1119,7 @@ button:disabled {
 
 .account-trigger:hover,
 .account-trigger[aria-expanded="true"] {
-    border-color: var(--epay-teal);
+    border-color: var(--ebursary-teal);
     box-shadow: 0 6px 20px rgba(23, 107, 135, .12);
 }
 
@@ -1130,8 +1130,8 @@ button:disabled {
     place-items: center;
     flex-shrink: 0;
     border-radius: 50%;
-    background: var(--epay-navy);
-    color: var(--epay-gold);
+    background: var(--ebursary-navy);
+    color: var(--ebursary-gold);
     font-size: 13px;
     font-weight: 800;
 }
@@ -1146,7 +1146,7 @@ button:disabled {
 
 .account-chevron {
     display: flex;
-    color: var(--epay-muted);
+    color: var(--ebursary-muted);
     transition: transform .2s ease;
 }
 
@@ -1165,7 +1165,7 @@ button:disabled {
     right: 0;
     width: 255px;
     padding: 10px;
-    border: 1px solid var(--epay-border);
+    border: 1px solid var(--ebursary-border);
     border-radius: 15px;
     background: #ffffff;
     box-shadow: 0 16px 45px rgba(16, 27, 50, .16);
@@ -1186,13 +1186,13 @@ button:disabled {
 }
 
 .account-menu-header strong {
-    color: var(--epay-navy);
+    color: var(--ebursary-navy);
     font-size: 14px;
 }
 
 .account-menu-header small {
     margin-top: 4px;
-    color: var(--epay-muted);
+    color: var(--ebursary-muted);
     font-size: 12px;
 }
 
@@ -1205,7 +1205,7 @@ button:disabled {
     border: 0;
     border-radius: 9px;
     background: transparent;
-    color: var(--epay-text);
+    color: var(--ebursary-text);
     font-family: inherit;
     font-size: 13px;
     font-weight: 600;
@@ -1216,8 +1216,8 @@ button:disabled {
 }
 
 .account-menu-item:hover {
-    background: var(--epay-teal-light);
-    color: var(--epay-teal);
+    background: var(--ebursary-teal-light);
+    color: var(--ebursary-teal);
 }
 
 .account-menu-item svg {
@@ -1233,12 +1233,12 @@ button:disabled {
 .account-menu-divider {
     height: 1px;
     margin: 7px 0;
-    background: var(--epay-border);
+    background: var(--ebursary-border);
 }
 
 .logout-item,
 .logout-item:hover {
-    color: var(--epay-danger);
+    color: var(--ebursary-danger);
 }
 
 .logout-item:hover {
@@ -1258,20 +1258,20 @@ button:disabled {
 /* Application statistics and recent records */
 
 .student-grid .dashboard-card > p {
-    color: var(--epay-muted);
+    color: var(--ebursary-muted);
     font-size: 13px;
     margin: 0 0 7px;
 }
 
 .student-grid .dashboard-card > h2 {
-    color: var(--epay-navy);
+    color: var(--ebursary-navy);
     font-size: 30px;
     margin: 0 0 5px;
     font-weight: 800;
 }
 
 .student-grid .dashboard-card > small {
-    color: var(--epay-muted);
+    color: var(--ebursary-muted);
     font-size: 11px;
 }
 
@@ -1285,7 +1285,7 @@ button:disabled {
     justify-content: space-between;
     gap: 15px;
     padding: 17px 5px;
-    border-bottom: 1px solid var(--epay-border);
+    border-bottom: 1px solid var(--ebursary-border);
 }
 
 .application-row:last-child {
@@ -1306,19 +1306,19 @@ button:disabled {
     display: grid;
     place-items: center;
     border-radius: 12px;
-    background: var(--epay-teal-light);
-    color: var(--epay-teal);
+    background: var(--ebursary-teal-light);
+    color: var(--ebursary-teal);
 }
 
 .application-details h4 {
     margin: 0 0 4px;
-    color: var(--epay-navy);
+    color: var(--ebursary-navy);
     font-size: 13px;
 }
 
 .application-details p {
     margin: 0;
-    color: var(--epay-muted);
+    color: var(--ebursary-muted);
     font-size: 11px;
 }
 
@@ -1333,7 +1333,7 @@ button:disabled {
     }
 }
 
-/* EPay purple and gold theme refinements */
+/* EBursary purple and gold theme refinements */
 
 .welcome-banner {
     background: linear-gradient(
@@ -1398,17 +1398,17 @@ button:disabled {
     gap: 10px;
     min-height: 48px;
     padding: 5px 12px 5px 6px;
-    border: 1px solid var(--epay-border);
+    border: 1px solid var(--ebursary-border);
     border-radius: 999px;
-    background: var(--epay-surface);
-    color: var(--epay-text);
+    background: var(--ebursary-surface);
+    color: var(--ebursary-text);
     box-shadow: 0 4px 16px rgba(59, 23, 109, .08);
     cursor: pointer;
 }
 
 .dashboard-account-trigger:hover,
 .dashboard-account-trigger[aria-expanded="true"] {
-    border-color: var(--epay-teal);
+    border-color: var(--ebursary-teal);
 }
 
 .dashboard-account-avatar {
@@ -1418,8 +1418,8 @@ button:disabled {
     flex: 0 0 36px;
     place-items: center;
     border-radius: 50%;
-    background: var(--epay-navy);
-    color: var(--epay-gold);
+    background: var(--ebursary-navy);
+    color: var(--ebursary-gold);
     font-weight: 800;
 }
 
@@ -1432,7 +1432,7 @@ button:disabled {
 }
 
 .dashboard-account-chevron {
-    color: var(--epay-muted);
+    color: var(--ebursary-muted);
 }
 
 .dashboard-account-menu {
@@ -1441,9 +1441,9 @@ button:disabled {
     right: 0;
     width: min(300px, calc(100vw - 24px));
     padding: 8px;
-    border: 1px solid var(--epay-border);
+    border: 1px solid var(--ebursary-border);
     border-radius: 14px;
-    background: var(--epay-surface);
+    background: var(--ebursary-surface);
     box-shadow: 0 18px 48px rgba(59, 23, 109, .18);
 }
 
@@ -1455,11 +1455,11 @@ button:disabled {
     display: grid;
     gap: 2px;
     padding: 10px 12px 13px;
-    border-bottom: 1px solid var(--epay-border);
+    border-bottom: 1px solid var(--ebursary-border);
 }
 
 .dashboard-account-menu-header small {
-    color: var(--epay-muted);
+    color: var(--ebursary-muted);
     overflow-wrap: anywhere;
 }
 
@@ -1470,7 +1470,7 @@ button:disabled {
     border: 0;
     border-radius: 9px;
     background: transparent;
-    color: var(--epay-text);
+    color: var(--ebursary-text);
     text-align: left;
     text-decoration: none;
     cursor: pointer;
@@ -1478,8 +1478,8 @@ button:disabled {
 
 .dashboard-account-menu-item:hover,
 .dashboard-account-menu-item:focus-visible {
-    background: var(--epay-teal-light);
-    color: var(--epay-teal);
+    background: var(--ebursary-teal-light);
+    color: var(--ebursary-teal);
 }
 
 .dashboard-account-menu form {

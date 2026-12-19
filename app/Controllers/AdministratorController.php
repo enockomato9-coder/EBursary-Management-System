@@ -219,7 +219,7 @@ final class AdministratorController
                 http_response_code(409);
                 exit('A programme with that name and type already exists.');
             }
-            error_log('EPay programme creation error: ' . $exception->getMessage());
+            error_log('EBursary programme creation error: ' . $exception->getMessage());
             http_response_code(500);
             exit('The bursary programme could not be created.');
         }
@@ -362,7 +362,7 @@ final class AdministratorController
                 http_response_code(409);
                 exit('That period name already exists for the selected programme.');
             }
-            error_log('EPay period creation error: ' . $exception->getMessage());
+            error_log('EBursary period creation error: ' . $exception->getMessage());
             http_response_code(500);
             exit('The application period could not be created.');
         }
@@ -500,7 +500,7 @@ final class AdministratorController
                 http_response_code(409);
                 exit('That document name is already configured for this programme.');
             }
-            error_log('EPay document requirement error: ' . $exception->getMessage());
+            error_log('EBursary document requirement error: ' . $exception->getMessage());
             http_response_code(500);
             exit('The document requirement could not be saved.');
         }
@@ -595,7 +595,7 @@ final class AdministratorController
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
             }
-            error_log('EPay administrator decision error: ' . $exception->getMessage());
+            error_log('EBursary administrator decision error: ' . $exception->getMessage());
             http_response_code(500);
             exit('The application decision could not be saved.');
         }
@@ -795,7 +795,7 @@ final class AdministratorController
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
             }
-            error_log('EPay allocation record error: ' . $exception->getMessage());
+            error_log('EBursary allocation record error: ' . $exception->getMessage());
             http_response_code(500);
             exit('The allocation record could not be saved.');
         }

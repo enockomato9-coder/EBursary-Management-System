@@ -7,7 +7,7 @@ storage/logs/
 *.log
 .DS_Store
 Thumbs.db
-# EPay private student documents and uploaded files
+# EBursary private student documents and uploaded files
 storage/private/uploads/*
 !storage/private/uploads/.gitkeep
 

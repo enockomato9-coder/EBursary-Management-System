@@ -16,7 +16,7 @@ $statusLabels = [
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Complaints &amp; Appeals Queue | EPay</title>
+    <title>Complaints &amp; Appeals Queue | EBursary</title>
     <script src="/assets/js/dashboard.js"></script>
     <link rel="stylesheet" href="/assets/css/dashboard.css">
     <style>
@@ -24,12 +24,12 @@ $statusLabels = [
         .case-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:14px; }
         .case-form .full { grid-column:1/-1; }
         .case-form label { display:block; font-weight:600; }
-        .case-form select,.case-form textarea { display:block; width:100%; margin-top:5px; padding:10px 12px; border:1px solid var(--epay-border); border-radius:8px; background:#fff; }
+        .case-form select,.case-form textarea { display:block; width:100%; margin-top:5px; padding:10px 12px; border:1px solid var(--ebursary-border); border-radius:8px; background:#fff; }
         .case-form textarea { resize:vertical; }
-        .case-history-entry { margin:12px 0; padding:12px; border-left:3px solid var(--epay-gold); background:#faf8fc; color:var(--epay-muted); }
+        .case-history-entry { margin:12px 0; padding:12px; border-left:3px solid var(--ebursary-gold); background:#faf8fc; color:var(--ebursary-muted); }
         .case-table { width:100%; border-collapse:collapse; text-align:left; }
-        .case-table th,.case-table td { padding:12px; border-bottom:1px solid var(--epay-border); vertical-align:top; }
-        .case-table th { color:var(--epay-muted); font-size:11px; text-transform:uppercase; }
+        .case-table th,.case-table td { padding:12px; border-bottom:1px solid var(--ebursary-border); vertical-align:top; }
+        .case-table th { color:var(--ebursary-muted); font-size:11px; text-transform:uppercase; }
         .case-table-wrapper { overflow-x:auto; }
         .case-section { margin-bottom:22px; }
         @media(max-width:700px) { .case-form { grid-template-columns:1fr; } .case-form .full { grid-column:auto; } }

@@ -179,7 +179,7 @@ final class SystemAdminController
                 exit('An account already uses that email address or username.');
             }
 
-            error_log('EPay system account creation error: ' . $exception->getMessage());
+            error_log('EBursary system account creation error: ' . $exception->getMessage());
 
             http_response_code(500);
             exit('The account could not be created.');
@@ -313,7 +313,7 @@ final class SystemAdminController
                 $this->db->rollBack();
             }
 
-            error_log('EPay system password reset error: ' . $exception->getMessage());
+            error_log('EBursary system password reset error: ' . $exception->getMessage());
 
             http_response_code(500);
             exit('The password reset could not be completed.');
@@ -421,7 +421,7 @@ final class SystemAdminController
                 $this->db->rollBack();
             }
 
-            error_log('EPay system user update error: ' . $exception->getMessage());
+            error_log('EBursary system user update error: ' . $exception->getMessage());
 
             http_response_code(500);
             exit('The user account could not be updated.');
@@ -525,7 +525,7 @@ final class SystemAdminController
                 $this->db->rollBack();
             }
 
-            error_log('EPay user deletion error: ' . $exception->getMessage());
+            error_log('EBursary user deletion error: ' . $exception->getMessage());
 
             http_response_code(500);
             exit('The account could not be deleted.');
@@ -685,7 +685,7 @@ final class SystemAdminController
                 $this->db->rollBack();
             }
 
-            error_log('EPay system setting creation error: ' . $exception->getMessage());
+            error_log('EBursary system setting creation error: ' . $exception->getMessage());
 
             http_response_code(500);
             exit('The system setting could not be created.');
@@ -782,7 +782,7 @@ final class SystemAdminController
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
             }
-            error_log('EPay announcement publication error: ' . $exception->getMessage());
+            error_log('EBursary announcement publication error: ' . $exception->getMessage());
             http_response_code(500);
             exit('The announcement could not be published.');
         }

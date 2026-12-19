@@ -208,7 +208,7 @@ final class StudentCaseController
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
             }
-            error_log('EPay student case creation error: ' . $exception->getMessage());
+            error_log('EBursary student case creation error: ' . $exception->getMessage());
             http_response_code(500);
             exit('Your case could not be created.');
         }
@@ -419,7 +419,7 @@ final class StudentCaseController
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
             }
-            error_log('EPay student case update error: ' . $exception->getMessage());
+            error_log('EBursary student case update error: ' . $exception->getMessage());
             http_response_code(500);
             exit('The case could not be updated.');
         }

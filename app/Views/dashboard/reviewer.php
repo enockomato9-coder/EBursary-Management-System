@@ -42,7 +42,7 @@ $sidebarItems = [
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Reviewer Dashboard | EPay</title>
+    <title>Reviewer Dashboard | EBursary</title>
 
     <script src="/assets/js/dashboard.js"></script>
     <link rel="stylesheet" href="/assets/css/dashboard.css">
@@ -172,8 +172,8 @@ $sidebarItems = [
 
         </section>
 
-        <footer style="margin-top: 45px; padding: 20px 0; border-top: 1px solid var(--epay-border); color: var(--epay-muted); font-size: 12px;">
-            EPay Management System · Reviewer Portal
+        <footer style="margin-top: 45px; padding: 20px 0; border-top: 1px solid var(--ebursary-border); color: var(--ebursary-muted); font-size: 12px;">
+            EBursary Management System · Reviewer Portal
         </footer>
 
     </main>

@@ -1,12 +1,12 @@
-# EPay Project Audit
+# EBursary Project Audit
 
 Audit date: 2026-11-30
-Repository: `enockomato9-coder/EPay`
-Branch: `epay-final-completion`
+Repository: EBursary application source
+Branch: current checkout
 
 ## Architecture
 
-EPay remains a native PHP 8.2+ / PDO / MariaDB application. `public/index.php`
+EBursary remains a native PHP 8.2+ / PDO / MariaDB application. `public/index.php`
 is the front controller, `app/Core/Router.php` dispatches exact routes, and the
 numbered SQL migrations define the schema. Private student documents are kept
 under `storage/private/uploads/`, outside the public document root. This is an
@@ -42,7 +42,7 @@ not transfer funds.
 - An actual PHP PDO connection succeeded against an isolated MariaDB 10.11.14
   instance on port 3307.
 - Migrations 01 through 09 were applied in order to a freshly created,
-  disposable `epay_test` database. The fictional `database/seed_demo.sql` data
+  disposable MariaDB database. The fictional `database/seed_demo.sql` data
   loaded successfully.
 - Schema inspection found 18 tables, 29 foreign keys, both new budget columns,
   and the expected application/status indexes. The migration runner was also

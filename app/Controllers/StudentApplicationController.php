@@ -282,7 +282,7 @@ final class StudentApplicationController
                 $this->removePrivateFiles($createdFiles);
             }
 
-            error_log('EPay draft saving error: ' . $exception->getMessage());
+            error_log('EBursary draft saving error: ' . $exception->getMessage());
 
             if ($exception instanceof InvalidArgumentException) {
                 http_response_code(422);
@@ -947,7 +947,7 @@ final class StudentApplicationController
         try {
             $this->db->beginTransaction();
 
-            $applicationNumber = 'EPAY-' . date('Ymd') . '-' .
+            $applicationNumber = 'EBURSARY-' . date('Ymd') . '-' .
                 strtoupper(bin2hex(random_bytes(5)));
 
             $insert = $this->db->prepare(
@@ -993,7 +993,7 @@ final class StudentApplicationController
                 $this->db->rollBack();
             }
 
-            error_log('EPay draft creation error: ' . $exception->getMessage());
+            error_log('EBursary draft creation error: ' . $exception->getMessage());
 
             throw new RuntimeException(
                 'The application draft could not be created.',
@@ -1698,7 +1698,7 @@ final class StudentApplicationController
                 is_file($path) &&
                 !unlink($path)
             ) {
-                error_log('EPay could not remove a replaced private document.');
+                error_log('EBursary could not remove a replaced private document.');
             }
         }
     }
@@ -1964,7 +1964,7 @@ final class StudentApplicationController
                 exit($exception->getMessage());
             }
 
-            error_log('EPay application submission error: ' . $exception->getMessage());
+            error_log('EBursary application submission error: ' . $exception->getMessage());
             http_response_code(500);
             exit('The application could not be submitted. Please try again.');
         }
