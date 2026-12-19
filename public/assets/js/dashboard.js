@@ -1,4 +1,4 @@
-const sidebarPreferenceKey = 'epay-sidebar-collapsed';
+const sidebarPreferenceKey = 'ebursary-sidebar-collapsed';
 
 try {
     if (window.localStorage.getItem(sidebarPreferenceKey) === 'true') {

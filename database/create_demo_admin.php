@@ -14,10 +14,10 @@ require dirname(__DIR__) . '/app/Support/Env.php';
 require dirname(__DIR__) . '/app/Database/Connection.php';
 
 try {
-    $password = getenv('EPAY_DEMO_ADMIN_PASSWORD');
+    $password = getenv('EBURSARY_DEMO_ADMIN_PASSWORD');
     if (!is_string($password) || $password === '' || strlen($password) > 72) {
         throw new RuntimeException(
-            'Set EPAY_DEMO_ADMIN_PASSWORD to a non-empty local setup secret before running this command.'
+            'Set EBURSARY_DEMO_ADMIN_PASSWORD to a non-empty local setup secret before running this command.'
         );
     }
 
@@ -33,7 +33,7 @@ try {
     );
     $existing->execute([
         'username' => 'admin',
-        'email' => 'admin@epay.local',
+        'email' => 'admin@ebursary.local',
     ]);
     $account = $existing->fetch(PDO::FETCH_ASSOC);
 
@@ -58,8 +58,8 @@ try {
             (:full_name, :email, :username, :password_hash, :role, 1, 1)'
     );
     $insert->execute([
-        'full_name' => 'EPay Demonstration System Administrator',
-        'email' => 'admin@epay.local',
+        'full_name' => 'EBursary Demonstration System Administrator',
+        'email' => 'admin@ebursary.local',
         'username' => 'admin',
         'password_hash' => password_hash($password, PASSWORD_DEFAULT),
         'role' => 'system_admin',

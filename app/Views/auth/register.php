@@ -16,7 +16,7 @@ $selected = static fn ($value, $current): string =>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Student Registration | EPay</title>
+    <title>Student Registration | EBursary</title>
     <link rel="stylesheet" href="/assets/css/app.css">
     <link rel="stylesheet" href="/assets/css/auth.css">
 </head>

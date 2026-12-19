@@ -24,7 +24,7 @@ $selected = static fn ($value, $current): string =>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Student Profile | EPay</title>
+    <title>My Student Profile | EBursary</title>
     <script src="/assets/js/dashboard.js"></script>
     <link rel="stylesheet" href="/assets/css/dashboard.css">
     <style>
@@ -33,11 +33,11 @@ $selected = static fn ($value, $current): string =>
         .profile-form label { display: block; margin-bottom: 6px; font-weight: 650; }
         .profile-form input, .profile-form select {
             width: 100%; min-height: 44px; padding: 10px 12px;
-            border: 1px solid var(--epay-border); border-radius: 9px;
-            background: #fff; color: var(--epay-text);
+            border: 1px solid var(--ebursary-border); border-radius: 9px;
+            background: #fff; color: var(--ebursary-text);
         }
         .profile-form input:focus, .profile-form select:focus {
-            outline: 3px solid rgba(113, 56, 200, .2); border-color: var(--epay-teal);
+            outline: 3px solid rgba(113, 56, 200, .2); border-color: var(--ebursary-teal);
         }
     </style>
 </head>

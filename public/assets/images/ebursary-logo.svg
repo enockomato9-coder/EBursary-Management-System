@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 260" role="img" aria-labelledby="title">
+  <title id="title">EBursary</title>
+  <defs>
+    <linearGradient id="brand" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#06254d"/>
+      <stop offset="1" stop-color="#087e9d"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" x2="1">
+      <stop offset="0" stop-color="#f6c445"/>
+      <stop offset="1" stop-color="#ec9d18"/>
+    </linearGradient>
+  </defs>
+  <g aria-hidden="true">
+    <path d="M22 116c48-35 106-39 164-12v93c-53-24-108-21-164 13z" fill="#087e9d"/>
+    <path d="M190 104c35-21 72-25 110-12v118c-38-22-75-22-110 0z" fill="#06254d"/>
+    <path d="M22 211c61-39 122-41 179-10l13 13c-62-29-125-26-192 10z" fill="url(#gold)"/>
+    <path d="m32 82 128-45 128 45-128 46z" fill="#06254d"/>
+    <path d="M287 84v54" fill="none" stroke="#f6c445" stroke-linecap="round" stroke-width="8"/>
+    <circle cx="287" cy="145" r="13" fill="#f6c445"/>
+    <path d="M160 89v65m-45-48 45 48m45-48-45 48" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="7"/>
+    <circle cx="160" cy="83" r="8" fill="#fff"/>
+    <circle cx="110" cy="101" r="8" fill="#fff"/>
+    <circle cx="210" cy="101" r="8" fill="#fff"/>
+  </g>
+  <text x="315" y="184" fill="url(#brand)" font-family="DejaVu Sans, Arial, sans-serif" font-size="145" font-weight="800" letter-spacing="-7">EBursary</text>
+</svg>

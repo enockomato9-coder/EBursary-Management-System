@@ -28,7 +28,7 @@ for electoral constituencies.
 
 The `code`, `isoCode` and `pcode` fields are different code systems:
 
-- The source `code` is the electoral county, constituency or ward code. EPay
+- The source `code` is the electoral county, constituency or ward code. EBursary
   stores it as text in the respective `official_code` field.
 - `isoCode` is the county's ISO 3166-2 code (for example `KE-30`), not its
   constitutional county code.
@@ -36,7 +36,7 @@ The `code`, `isoCode` and `pcode` fields are different code systems:
 
 The upstream hierarchy is authoritative for the imported ward names/codes.
 The source documents 27 unresolved code/name disagreements against its
-2013-boundary cross-check. EPay preserves the hierarchy record for each and
+2013-boundary cross-check. EBursary preserves the hierarchy record for each and
 does not guess or silently apply a correction. The full conflict list is
 [`name-conflicts.json`](./name-conflicts.json).
 

@@ -1,5 +1,5 @@
 <?php
-$pageTitle = 'EPay Management System | Bursary Services';
+$pageTitle = 'EBursary Management System | Bursary Services';
 ?>
 <section class="hero">
     <div class="container hero-content">
@@ -21,7 +21,7 @@ $pageTitle = 'EPay Management System | Bursary Services';
         <p class="eyebrow">The platform</p>
         <h2 id="foundation-heading">A foundation for transparent bursary administration</h2>
         <p>
-            EPay is being developed to support a more organized application and review
+            EBursary is being developed to support a more organized application and review
             process for students, bursary administrators, and system administrators.
         </p>
     </div>

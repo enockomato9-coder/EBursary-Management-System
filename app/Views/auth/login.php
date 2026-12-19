@@ -10,7 +10,7 @@ $csrfToken = $csrfToken ?? '';
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sign In | EPay Management System</title>
+    <title>Sign In | EBursary Management System</title>
 
     <link rel="stylesheet" href="/assets/css/app.css">
     <link rel="stylesheet" href="/assets/css/auth.css">
@@ -26,7 +26,7 @@ $csrfToken = $csrfToken ?? '';
 
                     <h2 class="mb-2">Welcome Back</h2>
                     <p class="text-muted mb-4">
-                        Sign in to your EPay account.
+                        Sign in to your EBursary account.
                     </p>
 
                     <?php if (!empty($_SESSION['success'])): ?>

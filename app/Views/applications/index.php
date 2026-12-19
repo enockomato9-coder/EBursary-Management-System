@@ -70,7 +70,7 @@ $sidebarItems = [
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>My Applications | EPay</title>
+    <title>My Applications | EBursary</title>
 
     <script src="/assets/js/dashboard.js"></script>
     <link rel="stylesheet" href="/assets/css/dashboard.css">
@@ -91,13 +91,13 @@ $sidebarItems = [
 
         .applications-intro h2 {
             margin: 0 0 5px;
-            color: var(--epay-navy);
+            color: var(--ebursary-navy);
             font-size: 23px;
         }
 
         .applications-intro p {
             margin: 0;
-            color: var(--epay-muted);
+            color: var(--ebursary-muted);
         }
 
         .application-stat-grid {
@@ -110,21 +110,21 @@ $sidebarItems = [
         .application-stat {
             padding: 20px;
             background: white;
-            border: 1px solid var(--epay-border);
-            border-radius: var(--epay-radius);
-            box-shadow: var(--epay-shadow);
+            border: 1px solid var(--ebursary-border);
+            border-radius: var(--ebursary-radius);
+            box-shadow: var(--ebursary-shadow);
         }
 
         .application-stat span {
             display: block;
-            color: var(--epay-muted);
+            color: var(--ebursary-muted);
             font-size: 12px;
         }
 
         .application-stat strong {
             display: block;
             margin-top: 7px;
-            color: var(--epay-navy);
+            color: var(--ebursary-navy);
             font-size: 28px;
             font-weight: 800;
         }
@@ -136,17 +136,17 @@ $sidebarItems = [
             height: 39px;
             margin-bottom: 13px;
             border-radius: 12px;
-            background: var(--epay-teal-light);
-            color: var(--epay-teal);
+            background: var(--ebursary-teal-light);
+            color: var(--ebursary-teal);
             font-size: 18px;
         }
 
         .applications-panel {
             padding: 24px;
             background: white;
-            border: 1px solid var(--epay-border);
-            border-radius: var(--epay-radius);
-            box-shadow: var(--epay-shadow);
+            border: 1px solid var(--ebursary-border);
+            border-radius: var(--ebursary-radius);
+            box-shadow: var(--ebursary-shadow);
         }
 
         .applications-panel-header {
@@ -159,7 +159,7 @@ $sidebarItems = [
 
         .applications-panel-header h3 {
             margin: 0;
-            color: var(--epay-navy);
+            color: var(--ebursary-navy);
             font-size: 17px;
         }
 
@@ -176,7 +176,7 @@ $sidebarItems = [
         .applications-table th {
             padding: 13px 12px;
             background: #F8F6FC;
-            color: var(--epay-muted);
+            color: var(--ebursary-muted);
             font-size: 11px;
             font-weight: 700;
             text-transform: uppercase;
@@ -185,8 +185,8 @@ $sidebarItems = [
 
         .applications-table td {
             padding: 17px 12px;
-            border-bottom: 1px solid var(--epay-border);
-            color: var(--epay-text);
+            border-bottom: 1px solid var(--ebursary-border);
+            color: var(--ebursary-text);
             font-size: 13px;
         }
 
@@ -196,14 +196,14 @@ $sidebarItems = [
 
         .programme-name {
             display: block;
-            color: var(--epay-navy);
+            color: var(--ebursary-navy);
             font-weight: 700;
         }
 
         .application-reference {
             display: block;
             margin-top: 4px;
-            color: var(--epay-muted);
+            color: var(--ebursary-muted);
             font-size: 11px;
         }
 
@@ -233,21 +233,21 @@ $sidebarItems = [
             height: 75px;
             margin: 0 auto 18px;
             border-radius: 22px;
-            background: var(--epay-teal-light);
-            color: var(--epay-teal);
+            background: var(--ebursary-teal-light);
+            color: var(--ebursary-teal);
             font-size: 32px;
         }
 
         .application-empty h3 {
             margin: 0 0 8px;
-            color: var(--epay-navy);
+            color: var(--ebursary-navy);
             font-size: 19px;
         }
 
         .application-empty p {
             max-width: 440px;
             margin: 0 auto 20px;
-            color: var(--epay-muted);
+            color: var(--ebursary-muted);
         }
 
         .application-guidance {
@@ -259,7 +259,7 @@ $sidebarItems = [
 
         .guidance-card {
             padding: 19px;
-            border: 1px solid var(--epay-border);
+            border: 1px solid var(--ebursary-border);
             border-radius: 14px;
             background: white;
         }
@@ -267,12 +267,12 @@ $sidebarItems = [
         .guidance-card strong {
             display: block;
             margin-bottom: 6px;
-            color: var(--epay-navy);
+            color: var(--ebursary-navy);
         }
 
         .guidance-card p {
             margin: 0;
-            color: var(--epay-muted);
+            color: var(--ebursary-muted);
             font-size: 12px;
         }
 
@@ -384,7 +384,7 @@ $sidebarItems = [
             <div class="applications-panel-header">
                 <div>
                     <h3>Application Records</h3>
-                    <p style="margin:5px 0 0;color:var(--epay-muted);font-size:12px;">
+                    <p style="margin:5px 0 0;color:var(--ebursary-muted);font-size:12px;">
                         Your saved and submitted bursary applications.
                     </p>
                 </div>

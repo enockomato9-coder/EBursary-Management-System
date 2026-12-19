@@ -29,7 +29,7 @@ $currentUserId = (int) ($user['id'] ?? 0);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>User Accounts and Roles | EPay</title>
+    <title>User Accounts and Roles | EBursary</title>
 
     <script src="/assets/js/dashboard.js"></script>
     <link rel="stylesheet" href="/assets/css/dashboard.css">
@@ -405,7 +405,7 @@ $currentUserId = (int) ($user['id'] ?? 0);
                                                 method="POST"
                                                 class="inline-form"
                                                 onsubmit="return confirm(
-                                                    'Are you sure you want to delete this account? The user will lose access to EPay, but historical records will be preserved.'
+                                                    'Are you sure you want to delete this account? The user will lose access to EBursary, but historical records will be preserved.'
                                                 );"
                                             >
 

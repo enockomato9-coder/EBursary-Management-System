@@ -1,13 +1,13 @@
 <?php
 declare(strict_types=1);
 
-$sidebarLabel = 'EPay workspace';
+$sidebarLabel = 'EBursary workspace';
 $sidebarRole = match ($user['role']) {
     'student' => 'Student',
     'reviewer' => 'Application Reviewer',
     'administrator' => 'Administrator',
     'system_admin' => 'System Administrator',
-    default => 'EPay User',
+    default => 'EBursary User',
 };
 $sidebarShowAccount = true;
 $escape = static fn ($value): string => htmlspecialchars(
@@ -21,26 +21,26 @@ $escape = static fn ($value): string => htmlspecialchars(
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= $escape($folderTitle) ?> | EPay</title>
+    <title><?= $escape($folderTitle) ?> | EBursary</title>
     <script src="/assets/js/dashboard.js"></script>
     <link rel="stylesheet" href="/assets/css/dashboard.css">
     <style>
         .message-workspace { max-width: 1250px; margin: 0 auto; }
         .message-tabs { display:flex; gap:10px; margin:18px 0; }
-        .message-tabs a { text-decoration:none; padding:9px 14px; border-radius:8px; border:1px solid var(--epay-border); }
-        .message-tabs a.active { background:var(--epay-navy); color:#fff; }
+        .message-tabs a { text-decoration:none; padding:9px 14px; border-radius:8px; border:1px solid var(--ebursary-border); }
+        .message-tabs a.active { background:var(--ebursary-navy); color:#fff; }
         .message-compose { padding:22px; margin-bottom:22px; }
         .message-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
         .message-grid .full { grid-column:1/-1; }
         .message-compose label { display:block; font-weight:600; margin-bottom:6px; }
-        .message-compose input,.message-compose select,.message-compose textarea { width:100%; padding:11px; border:1px solid var(--epay-border); border-radius:8px; font:inherit; }
+        .message-compose input,.message-compose select,.message-compose textarea { width:100%; padding:11px; border:1px solid var(--ebursary-border); border-radius:8px; font:inherit; }
         .message-compose textarea { min-height:100px; resize:vertical; }
-        .message-row { display:flex; justify-content:space-between; gap:16px; padding:17px 20px; border-bottom:1px solid var(--epay-border); color:inherit; text-decoration:none; }
+        .message-row { display:flex; justify-content:space-between; gap:16px; padding:17px 20px; border-bottom:1px solid var(--ebursary-border); color:inherit; text-decoration:none; }
         .message-row:last-child { border-bottom:0; }
         .message-row:hover { background:#faf8fc; }
-        .message-row strong { color:var(--epay-navy); }
-        .message-row p { margin:5px 0; color:var(--epay-muted); }
-        .message-meta { white-space:nowrap; text-align:right; color:var(--epay-muted); font-size:12px; }
+        .message-row strong { color:var(--ebursary-navy); }
+        .message-row p { margin:5px 0; color:var(--ebursary-muted); }
+        .message-meta { white-space:nowrap; text-align:right; color:var(--ebursary-muted); font-size:12px; }
         .message-badge { display:inline-block; padding:3px 8px; border-radius:16px; color:#3b176d; background:#f1ebfa; font-size:12px; }
         @media(max-width:700px) { .message-grid { grid-template-columns:1fr; } .message-grid .full { grid-column:auto; } .message-row { padding:14px 10px; } }
     </style>
@@ -52,7 +52,7 @@ $escape = static fn ($value): string => htmlspecialchars(
         <header class="dashboard-topbar">
             <div class="page-heading">
                 <h1>Messages</h1>
-                <p>Private conversations with EPay students and staff. <?= $unreadCount ?> unread.</p>
+                <p>Private conversations with EBursary students and staff. <?= $unreadCount ?> unread.</p>
             </div>
             <span class="status processing"><?= $unreadCount ?> unread</span>
         </header>
@@ -126,7 +126,7 @@ $escape = static fn ($value): string => htmlspecialchars(
                         <div>
                             <strong><?= $escape($conversation['subject']) ?></strong>
                             <p>
-                                <?= $escape($conversation['other_name'] ?: 'EPay support') ?>
+                                <?= $escape($conversation['other_name'] ?: 'EBursary support') ?>
                                 · <?= $escape(ucwords(str_replace('_', ' ', $conversation['conversation_type']))) ?>
                             </p>
                             <p><?= $escape(mb_strimwidth((string) $conversation['latest_body'], 0, 130, '…')) ?></p>

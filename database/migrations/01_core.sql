@@ -1,5 +1,5 @@
 
--- EPay Management System
+-- EBursary Management System
 -- Migration: 01_core.sql
 
 -- 1. USERS

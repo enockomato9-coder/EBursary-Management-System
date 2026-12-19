@@ -1,13 +1,13 @@
 <?php
 declare(strict_types=1);
 
-$sidebarLabel = 'EPay workspace';
+$sidebarLabel = 'EBursary workspace';
 $sidebarRole = match ($user['role']) {
     'student' => 'Student',
     'reviewer' => 'Application Reviewer',
     'administrator' => 'Administrator',
     'system_admin' => 'System Administrator',
-    default => 'EPay User',
+    default => 'EBursary User',
 };
 $sidebarShowAccount = true;
 $escape = static fn ($value): string => htmlspecialchars(
@@ -21,7 +21,7 @@ $escape = static fn ($value): string => htmlspecialchars(
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Notifications | EPay</title>
+    <title>Notifications | EBursary</title>
     <script src="/assets/js/dashboard.js"></script>
     <link rel="stylesheet" href="/assets/css/dashboard.css">
 </head>
@@ -32,7 +32,7 @@ $escape = static fn ($value): string => htmlspecialchars(
         <header class="dashboard-topbar">
             <div class="page-heading">
                 <h1>Notifications</h1>
-                <p>Updates about your EPay activity and application progress.</p>
+                <p>Updates about your EBursary activity and application progress.</p>
             </div>
         </header>
         <?php if ($notifications === []): ?>

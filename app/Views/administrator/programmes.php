@@ -19,7 +19,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '')
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bursary Programmes | EPay Administration</title>
+    <title>Bursary Programmes | EBursary Administration</title>
     <script src="/assets/js/dashboard.js"></script>
     <link rel="stylesheet" href="/assets/css/dashboard.css">
 </head>

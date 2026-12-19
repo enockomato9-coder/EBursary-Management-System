@@ -1,8 +1,8 @@
-# EPay Management System
+# EBursary Management System
 
 **National Electronic Bursary Application and Management Platform**
 
-EPay is an academic demonstration prototype for digitizing bursary applications and administration in Kenya. It is not an officially deployed government system.
+EBursary is an academic demonstration prototype for digitizing bursary applications and administration in Kenya. It is not an officially deployed government system.
 
 ## Current implementation
 
@@ -30,7 +30,7 @@ Application documents are stored under `storage/private/uploads/`, outside the p
 - No package manager, paid API or external service is required
 
 1. Copy `.env.example` to `.env` and set the local database host, port, name, username and password. Never commit `.env`.
-2. Read the [database setup guide](./database/README.md). Do not apply migrations to an existing database until its history is checked and backed up. EPay does not start, stop, reset or reconfigure database services.
+2. Read the [database setup guide](./database/README.md). Do not apply migrations to an existing database until its history is checked and backed up. EBursary does not start, stop, reset or reconfigure database services.
 3. Configure the web server document root as `public/`. Apache deployments need `mod_rewrite` and `AllowOverride All`; [`public/.htaccess`](./public/.htaccess) forwards application routes to the front controller.
 4. From the project root, run `php -S 127.0.0.1:8000 -t public` and open `http://127.0.0.1:8000`.
 
@@ -40,7 +40,7 @@ The database migration runner and fictional sample data are separate operations.
 
 1. Install XAMPP with PHP 8.2+ and MariaDB/MySQL. In the XAMPP Control Panel, start Apache and MySQL yourself.
 2. Confirm `C:\xampp\php\php.exe -m` lists `PDO`, `pdo_mysql`, and `fileinfo`. If missing, enable the matching extensions in XAMPP's `php.ini` and restart Apache.
-3. In phpMyAdmin, execute `database/00_database.sql` to create the `epay_management` database with `utf8mb4`. Create a dedicated database user and grant it access to this database; avoid relying on an empty root password.
+3. In phpMyAdmin, execute `database/00_database.sql` to create the `ebursary_management` database with `utf8mb4`. Create a dedicated database user and grant it access to this database; avoid relying on an empty root password.
 4. Copy `.env.example` to `.env` and set `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, and `DB_PASSWORD` for that database. Keep `.env` private and untracked.
 5. From the project root, run `C:\xampp\php\php.exe database\migrate.php --dry-run`, review the output, then run `C:\xampp\php\php.exe database\migrate.php`.
 6. With the database selected in phpMyAdmin, import `database/seed_demo.sql` for fictional examples. Seed accounts are inactive and have no usable passwords.
@@ -58,7 +58,7 @@ The database migration runner and fictional sample data are separate operations.
 
 ## Codespaces verification
 
-EPay can be developed and tested in GitHub Codespaces with the same native PHP stack:
+EBursary can be developed and tested in GitHub Codespaces with the same native PHP stack:
 
 1. Confirm `php -m` lists both `PDO` and `pdo_mysql`; install/enable the PHP 8.3 MySQL extension only in the disposable Codespace environment if needed.
 2. Copy `.env.example` to `.env` and set a dedicated test database, user, and password. Never point this test environment at production or personal data.

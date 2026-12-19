@@ -12,7 +12,7 @@ $escape = static fn ($value): string => htmlspecialchars(
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Eligibility Checker | EPay</title>
+    <title>Eligibility Checker | EBursary</title>
     <script src="/assets/js/dashboard.js"></script>
     <link rel="stylesheet" href="/assets/css/dashboard.css">
 </head>
@@ -29,7 +29,7 @@ $escape = static fn ($value): string => htmlspecialchars(
 
         <section class="dashboard-card" style="margin-bottom:20px">
             <strong>Preliminary check only.</strong>
-            <p>EPay checks the programme's county or constituency and application dates. Read the programme's additional criteria below; free-text requirements are not automatically evaluated and must be confirmed with the bursary office.</p>
+            <p>EBursary checks the programme's county or constituency and application dates. Read the programme's additional criteria below; free-text requirements are not automatically evaluated and must be confirmed with the bursary office.</p>
         </section>
 
         <?php if ($eligibilityPeriods === []): ?>

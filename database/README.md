@@ -1,4 +1,4 @@
-# EPay database setup
+# EBursary database setup
 
 This guide is for a local XAMPP/MariaDB demonstration database. The SQL scripts do not start, stop, drop, or reset a database. Do not run these steps against a database containing data you need unless you have a verified backup and have reviewed its migration history.
 
@@ -12,7 +12,7 @@ Check the bundled server version with `SELECT VERSION();`. The migrations use In
 
 ## Initialize a new local database
 
-1. Copy the project-root `.env.example` to `.env`. Configure `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, and `DB_PASSWORD` for your local database. The default database name is `epay_management`. Keep `.env` private and untracked.
+1. Copy the project-root `.env.example` to `.env`. Configure `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, and `DB_PASSWORD` for your local database. The default database name is `ebursary_management`. Keep `.env` private and untracked.
 2. Start the database service from the XAMPP Control Panel yourself. The application and scripts do not manage the service.
 3. Open phpMyAdmin, select the SQL tab, and execute [`00_database.sql`](./00_database.sql). It uses `CREATE DATABASE IF NOT EXISTS` and does not drop existing databases. If you choose a custom `DB_NAME`, edit this initialization script and the `USE` statement to match.
 4. In phpMyAdmin, create a dedicated local database user for this schema and grant only the privileges needed for schema creation/alteration and normal database operations. Set the credentials in `.env`; do not rely on an empty password outside a disposable local environment.
@@ -29,12 +29,12 @@ Check the bundled server version with `SELECT VERSION();`. The migrations use In
    ```
 
    The runner applies `01_...sql` onward in order. It records each migration name, SHA-256 checksum, and status in `schema_migrations`. Applied files cannot be silently edited or rerun. A named database lock prevents two migration runners from applying concurrently.
-7. To add the fictional sample records, use phpMyAdmin with `epay_management` selected and import [`seed_demo.sql`](./seed_demo.sql). The seed uses stable demo identifiers and upserts so it can be re-imported without duplicating its records.
+7. To add the fictional sample records, use phpMyAdmin with `ebursary_management` selected and import [`seed_demo.sql`](./seed_demo.sql). The seed uses stable demo identifiers and upserts so it can be re-imported without duplicating its records.
 
 ## Existing databases and recovery
 
 - The runner refuses to initialize migration tracking if it finds existing tables without a `schema_migrations` table. It does this before creating the tracking table or altering application tables. Do not delete the database or its tables to bypass this safeguard.
-- If older EPay scripts were already run manually, stop and compare their schema with the current migrations. Establishing a baseline or adapting existing data requires a reviewed, database-specific migration plan; this project does not guess which scripts were previously applied.
+- If older EBursary scripts were already run manually, stop and compare their schema with the current migrations. Establishing a baseline or adapting existing data requires a reviewed, database-specific migration plan; this project does not guess which scripts were previously applied.
 - MariaDB DDL commonly commits implicitly. If a migration fails partway through, the runner marks it `failed` and will not rerun it. Inspect the error and actual schema, back up first, then plan a targeted repair. Do not delete a tracking row or rerun a partial migration blindly.
 - Once a migration is recorded as applied, leave that SQL file unchanged. Add a new numbered migration for future schema changes; checksum mismatch causes the runner to stop before applying pending migrations.
 - `00_database.sql` is a one-time database initializer and is intentionally outside the numbered migration tracker.

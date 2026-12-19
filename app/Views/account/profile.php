@@ -13,7 +13,7 @@ $escape = static fn ($value): string => htmlspecialchars(
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>My Profile | EPay</title>
+    <title>My Profile | EBursary</title>
     <script src="/assets/js/dashboard.js" defer></script>
     <link rel="stylesheet" href="/assets/css/dashboard.css">
 </head>
@@ -24,7 +24,7 @@ $escape = static fn ($value): string => htmlspecialchars(
         <header class="dashboard-topbar">
             <div class="page-heading">
                 <h1>My Profile</h1>
-                <p>Update the name shown in your EPay account.</p>
+                <p>Update the name shown in your EBursary account.</p>
             </div>
         </header>
         <section class="dashboard-card profile-form">

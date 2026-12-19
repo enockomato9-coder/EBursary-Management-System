@@ -46,7 +46,7 @@ $submissionUrl = $isCorrection ? '/applications/resubmit' : '/applications';
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Complete Application | EPay</title>
+    <title>Complete Application | EBursary</title>
 
     <link rel="stylesheet" href="/assets/css/dashboard.css">
 
@@ -100,7 +100,7 @@ $submissionUrl = $isCorrection ? '/applications/resubmit' : '/applications';
         .progress-fill {
             height: 100%;
             width: <?= (int) (($currentStep / 8) * 100) ?>%;
-            background: var(--epay-primary, #c69a32);
+            background: var(--ebursary-primary, #c69a32);
             border-radius: 20px;
             transition: width .25s ease;
         }
@@ -137,7 +137,7 @@ $submissionUrl = $isCorrection ? '/applications/resubmit' : '/applications';
 
         .application-step.active {
             background: var(--surface-hover, #f5f5f5);
-            border-color: var(--epay-primary, #c69a32);
+            border-color: var(--ebursary-primary, #c69a32);
         }
 
         .step-number {
@@ -152,9 +152,9 @@ $submissionUrl = $isCorrection ? '/applications/resubmit' : '/applications';
         }
 
         .application-step.active .step-number {
-            background: var(--epay-primary, #c69a32);
+            background: var(--ebursary-primary, #c69a32);
             color: #fff;
-            border-color: var(--epay-primary, #c69a32);
+            border-color: var(--ebursary-primary, #c69a32);
         }
 
         .application-step.completed .step-number {
